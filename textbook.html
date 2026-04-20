@@ -1,0 +1,2330 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>온톨로지 기반 AI 에이전트 개발</title>
+<style>
+:root{
+  --bg:#080e1c;--sidebar:#0d1428;--panel:#111827;--panel2:#161f35;
+  --text:#e8edf8;--muted:#8892aa;--line:#1e2d4a;
+  --accent:#7c9cff;--green:#4de2c5;--warn:#ffb86b;--red:#ff7070;
+  --dasan:#f5c842;--r:16px;--max:900px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{display:flex;min-height:100vh;background:var(--bg);color:var(--text);font-family:Inter,-apple-system,"Noto Sans KR",sans-serif;font-size:16px;line-height:1.75}
+#sidebar{width:260px;min-width:260px;background:var(--sidebar);border-right:1px solid var(--line);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;font-size:13px;}
+#sidebar-header{padding:20px 18px 14px;border-bottom:1px solid var(--line)}
+#sidebar-header h2{font-size:15px;color:#fff;letter-spacing:-.02em}
+#sidebar-header p{color:var(--muted);font-size:12px;margin-top:4px}
+#progress-bar{height:3px;background:var(--line);margin-top:10px;border-radius:99px;overflow:hidden}
+#progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--green));width:0%;transition:width .4s}
+nav{padding:10px 0 20px}
+.nav-group{padding:6px 18px 2px;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin-top:12px}
+.nav-item{display:block;padding:8px 18px;color:var(--muted);text-decoration:none;border-left:2px solid transparent;transition:.15s;cursor:pointer}
+.nav-item:hover{color:var(--text);background:rgba(255,255,255,.04)}
+.nav-item.active{color:#fff;border-left-color:var(--accent);background:rgba(124,156,255,.08)}
+#main{flex:1;overflow-y:auto;padding:0 0 80px}
+.chapter{max-width:var(--max);margin:0 auto;padding:48px 40px;display:none}
+.chapter.active{display:block}
+.ch-title{font-size:28px;font-weight:700;color:#fff;letter-spacing:-.03em;margin-bottom:8px}
+.ch-sub{color:var(--muted);font-size:14px;margin-bottom:32px}
+.dasan{background:linear-gradient(135deg,rgba(245,200,66,.1),rgba(245,200,66,.04));border:1px solid rgba(245,200,66,.3);border-radius:var(--r);padding:18px 20px;margin:24px 0;}
+.dasan .tag{font-size:12px;color:var(--dasan);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
+.dasan p{color:#fce9a0;font-size:15px;font-style:italic}
+h3{font-size:20px;letter-spacing:-.02em;margin:32px 0 10px;color:#fff}
+p{color:#c8d2e8;margin:10px 0}
+ul,ol{padding-left:20px;color:#c8d2e8;margin:10px 0}
+li{margin:7px 0}
+b,strong{color:#fff}
+pre{background:#070d1a;border:1px solid var(--line);border-radius:14px;padding:18px;font-family:ui-monospace,monospace;font-size:13px;color:#d0e4ff;overflow-x:auto;white-space:pre;line-height:1.55;margin:16px 0}
+code{font-family:ui-monospace,monospace;font-size:13px;color:var(--accent);background:rgba(124,156,255,.1);padding:2px 6px;border-radius:4px}
+pre code{background:none;padding:0;color:inherit}
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px}
+th{background:var(--panel2);padding:10px 14px;text-align:left;color:#c5d0ff;border:1px solid var(--line)}
+td{padding:10px 14px;border:1px solid var(--line);color:#c8d2e8;vertical-align:top}
+tr:nth-child(even) td{background:rgba(255,255,255,.02)}
+.practice{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:22px;margin:24px 0}
+.practice .label{font-size:12px;color:var(--green);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+.memo{margin:24px 0}
+.memo .label{font-size:12px;color:var(--dasan);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+.memo textarea{width:100%;min-height:100px;background:#0a1022;border:1px solid rgba(245,200,66,.2);border-radius:14px;padding:14px;color:#fce9a0;font-size:14px;font-family:inherit;resize:vertical;outline:none;line-height:1.6}
+.memo textarea:focus{border-color:rgba(245,200,66,.5)}
+.review{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin:28px 0}
+.review .label{font-size:12px;color:var(--accent);text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px}
+.q{padding:10px 0;border-bottom:1px solid var(--line);color:#c5d0ff;font-size:14px}
+.q:last-child{border-bottom:none}
+.q::before{content:"Q. ";color:var(--accent);font-weight:700}
+.ch-nav{display:flex;justify-content:space-between;margin-top:40px;padding-top:24px;border-top:1px solid var(--line)}
+.ch-btn{padding:12px 20px;border-radius:99px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:var(--text);cursor:pointer;font-size:14px;font-family:inherit;transition:.15s}
+.ch-btn:hover{background:rgba(124,156,255,.15);border-color:rgba(124,156,255,.3)}
+.arch-diagram{background:#070d1a;border:1px solid var(--line);border-radius:var(--r);padding:20px;margin:20px 0;font-family:ui-monospace,monospace;font-size:13px;color:#7c9cff;line-height:1.8;white-space:pre;overflow-x:auto}
+.callout{background:rgba(124,156,255,.08);border-left:3px solid var(--accent);padding:14px 18px;border-radius:0 var(--r) var(--r) 0;margin:16px 0}
+.callout.warn{background:rgba(255,184,107,.08);border-left-color:var(--warn)}
+.callout.warn p{color:var(--warn)}
+@media(max-width:900px){#sidebar{display:none}.chapter{padding:28px 20px}.ch-title{font-size:22px}}
+</style>
+</head>
+<body>
+<div id="sidebar">
+  <div id="sidebar-header">
+    <h2>온톨로지 기반 AI 에이전트 개발</h2>
+    <p>다산 50법으로 배우기</p>
+    <div id="progress-bar"><div id="progress-fill"></div></div>
+  </div>
+  <nav id="nav-root">
+    <div class="nav-group">도입부</div>
+    <a class="nav-item" onclick="goto(0)">이 교재를 읽는 법</a>
+    <a class="nav-item" onclick="goto(1)">전체 아키텍처 지도</a>
+    <div class="nav-group">1부: 온톨로지 개념</div>
+    <a class="nav-item" onclick="goto(2)">Ch 1. 온톨로지란 무엇인가</a>
+    <a class="nav-item" onclick="goto(3)">Ch 2. 4가지 기본 요소</a>
+    <a class="nav-item" onclick="goto(4)">Ch 3. 왜 AI에 온톨로지가 필요한가</a>
+    <div class="nav-group">2부: Tool로 변환하기</div>
+    <a class="nav-item" onclick="goto(5)">Ch 4. Claude Code SDK 셋업</a>
+    <a class="nav-item" onclick="goto(6)">Ch 5. 읽기 전용 에이전트</a>
+    <a class="nav-item" onclick="goto(7)">Ch 6. 상태 변경 에이전트</a>
+    <a class="nav-item" onclick="goto(8)">Ch 7. 외부 세계와 연결</a>
+    <div class="nav-group">3부: HITL 에이전트</div>
+    <a class="nav-item" onclick="goto(9)">Ch 8. HITL 패턴</a>
+    <a class="nav-item" onclick="goto(10)">Ch 9. 승인 흐름 설계</a>
+    <a class="nav-item" onclick="goto(11)">Ch 10. 비동기 승인과 감사</a>
+    <div class="nav-group">4부: 도메인을 넘는 패턴</div>
+    <a class="nav-item" onclick="goto(12)">Ch 11. 멀티 에이전트 협력</a>
+    <a class="nav-item" onclick="goto(13)">Ch 12. 제조업 도메인</a>
+    <a class="nav-item" onclick="goto(14)">Ch 13. 금융/보험 도메인</a>
+    <a class="nav-item" onclick="goto(15)">Ch 14. 도메인 전이 패턴</a>
+    <div class="nav-group">5부: 실습</div>
+    <a class="nav-item" onclick="goto(16)">Ch 15. 전체 시스템 구축</a>
+    <div class="nav-group">부록</div>
+    <a class="nav-item" onclick="goto(17)">다산 50법 대응표</a>
+    <a class="nav-item" onclick="goto(18)">참고자료 & 로드맵</a>
+  </nav>
+</div>
+
+<div id="main">
+
+<!-- ============================================================ -->
+<!-- 도입부: 이 교재를 읽는 법 -->
+<!-- ============================================================ -->
+<div class="chapter" id="ch0">
+<h2 class="ch-title">이 교재를 읽는 법 — 다산 방식</h2>
+<p class="ch-sub">축기견초법(築基堅礎) — 기초부터 다진다</p>
+
+<div class="dasan">
+<div class="tag">🏛️ 다산 원칙 — 축기견초법(築基堅礎)</div>
+<p>"기초를 쌓고 터를 단단히 하라." 이 교재는 처음부터 끝까지 순서대로 읽도록 설계되었다. 건너뛰면 나중에 돌아와야 한다.</p>
+</div>
+
+<h3>왜 다산인가</h3>
+<p>정약용(다산)은 조선 최고의 실학자이자 지식경영의 대가였다. 그는 500권이 넘는 저작을 남기면서 <b>학습의 방법론 자체</b>를 체계화했다. 정민 교수의 『다산선생 지식경영법』에서 정리된 50가지 기법은 현대 소프트웨어 엔지니어링에도 놀라울 정도로 잘 맞는다.</p>
+
+<p>이 교재의 매 챕터에는 다산의 원칙이 녹아있다. 단순히 인용하는 게 아니다. <b>읽는 행위 자체가 다산 방식의 공부</b>가 되도록 구조화했다.</p>
+
+<h3>교재 사용법</h3>
+<ol>
+<li><b>순서대로 읽는다</b> — 온톨로지 개념 → 도구 변환 → HITL → 멀티 에이전트 순</li>
+<li><b>다산 원칙 박스</b>를 먼저 읽고 "이 챕터에서 어떤 사고방식을 연습하는가" 의식한다</li>
+<li><b>비교표</b>가 나오면 반드시 멈춰서 차이를 자기 말로 설명해본다 (피차비대법)</li>
+<li><b>"반대로 생각하면?"</b> 섹션에서 잠시 멈추고 실제로 반대 상황을 상상한다</li>
+<li><b>내 생각 쓰기</b> (textarea)에 반드시 무언가를 쓴다. 빈 칸으로 넘기지 않는다</li>
+<li><b>다시 확인</b> 질문 3개에 답할 수 있을 때만 다음 챕터로 간다</li>
+</ol>
+
+<h3>기술 스택 미리보기</h3>
+<table>
+<tr><th>레이어</th><th>기술</th><th>역할</th></tr>
+<tr><td>AI 런타임</td><td>Claude Code SDK</td><td>에이전트 실행, 도구 호출</td></tr>
+<tr><td>백엔드</td><td>Hono (Node.js)</td><td>API 서버, 미들웨어</td></tr>
+<tr><td>데이터</td><td>PostgreSQL (Neon)</td><td>온톨로지 스키마, 감사 로그</td></tr>
+<tr><td>프론트</td><td>HTML + JS</td><td>승인 UI, 채팅 인터페이스</td></tr>
+</table>
+
+<div class="memo">
+<div class="label">📝 수사차록법(隨思箚錄) — 내 생각 쓰기</div>
+<textarea placeholder="이 교재에서 가장 기대되는 부분은? 현재 나의 기술 수준은?"></textarea>
+</div>
+
+<div class="ch-nav">
+<span></span>
+<button class="ch-btn" onclick="goto(1)">다음: 전체 아키텍처 지도 →</button>
+</div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 도입부: 전체 아키텍처 지도 -->
+<!-- ============================================================ -->
+<div class="chapter" id="ch1">
+<h2 class="ch-title">전체 아키텍처 지도</h2>
+<p class="ch-sub">선정문목법(先定門目) — 목차를 먼저 세운다</p>
+
+<div class="dasan">
+<div class="tag">🏛️ 다산 원칙 — 선정문목법(先定門目)</div>
+<p>"문목(목차)을 먼저 정해야 길을 잃지 않는다." 큰 그림을 먼저 보고 세부로 들어간다.</p>
+</div>
+
+<h3>시스템 전체 그림</h3>
+<div class="arch-diagram">
+┌─────────────────────────────────────────────┐
+│         소비자 레이어 (사람 + 에이전트)          │
+│   현장직원 ─→ 채팅 UI ─→ API 요청              │
+└──────────────────┬──────────────────────────┘
+                   ▼
+┌─────────────────────────────────────────────┐
+│     Claude Code SDK 에이전트 (도구 호출자)      │
+│   시스템 프롬프트 + Tool 정의 → 추론 → 호출     │
+└──────────────────┬──────────────────────────┘
+                   ▼
+┌─────────────────────────────────────────────┐
+│        API 레이어 (Hono 서버)                  │
+│   라우팅 · 권한 미들웨어 · 감사 미들웨어         │
+└──────────────────┬──────────────────────────┘
+                   ▼
+┌─────────────────────────────────────────────┐
+│         온톨로지 레이어                        │
+│   객체 타입 │ 링크 │ 액션 │ 감사 로그           │
+└──────────────────┬──────────────────────────┘
+                   ▼
+┌─────────────────────────────────────────────┐
+│       데이터 저장소 (Neon PostgreSQL)           │
+│   Manufacturing 도메인 / Insurance 스키마       │
+└─────────────────────────────────────────────┘
+</div>
+
+<h3>각 레이어의 역할</h3>
+<p><b>소비자 레이어</b>는 사람(현장직원, 관리자)이나 다른 에이전트가 시스템에 접근하는 입구다. 채팅 인터페이스를 통해 자연어로 요청을 보낸다.</p>
+<p><b>Claude Code SDK 에이전트</b>는 요청을 받아 추론(reasoning)하고, 필요한 도구(tool)를 호출한다. ReAct 패턴으로 "생각 → 행동 → 관찰"을 반복한다.</p>
+<p><b>API 레이어</b>는 Hono 서버가 담당한다. 도구 호출이 API 엔드포인트로 변환되고, 권한 확인과 감사 로깅이 미들웨어로 처리된다.</p>
+<p><b>온톨로지 레이어</b>는 이 교재의 핵심이다. 도메인의 구조를 객체 타입(Object Type), 링크(Link), 액션(Action), 감사 로그(Audit Log) 4가지 요소로 정의한다.</p>
+<p><b>데이터 저장소</b>는 Neon PostgreSQL이 담당한다. 온톨로지 스키마가 SQL 테이블로 매핑된다.</p>
+
+<h3>에이전트 유형별 흐름</h3>
+<table>
+<tr><th>에이전트 유형</th><th>입력</th><th>동작</th><th>출력</th></tr>
+<tr><td>분석 에이전트</td><td>질의</td><td>읽기 전용 조회</td><td>데이터 분석 결과</td></tr>
+<tr><td>운영 에이전트</td><td>명령</td><td>상태 변경 (쓰기)</td><td>변경 확인 + 감사 로그</td></tr>
+<tr><td>HITL 에이전트</td><td>요청</td><td>승인 대기 → 실행</td><td>승인 결과 + 감사 로그</td></tr>
+<tr><td>멀티 에이전트</td><td>복합 목표</td><td>분해 → 위임 → 종합</td><td>종합 보고서</td></tr>
+</table>
+
+<div class="memo">
+<div class="label">📝 수사차록법 — 내 생각 쓰기</div>
+<textarea placeholder="이 아키텍처에서 가장 낯선 레이어는 어디인가? 왜?"></textarea>
+</div>
+
+<div class="review">
+<div class="label">🔁 반복참정법(反覆參訂) — 다시 확인</div>
+<div class="q">에이전트가 도구를 호출할 때 거치는 레이어를 위에서 아래로 순서대로 말해보라.</div>
+<div class="q">온톨로지 레이어의 4가지 기본 요소는 무엇인가?</div>
+<div class="q">분석 에이전트와 운영 에이전트의 가장 큰 차이는 무엇인가?</div>
+</div>
+
+<div class="ch-nav">
+<button class="ch-btn" onclick="goto(0)">← 이전</button>
+<button class="ch-btn" onclick="goto(2)">다음: Ch 1. 온톨로지란 무엇인가 →</button>
+</div>
+</div>
+
+<!-- ============================================================ -->
+<!-- Ch 1. 온톨로지란 무엇인가 -->
+<!-- ============================================================ -->
+<div class="chapter" id="ch2">
+<h2 class="ch-title">Ch 1. 온톨로지란 무엇인가</h2>
+<p class="ch-sub">데이터 모델과의 결정적 차이</p>
+
+<div class="dasan">
+<div class="tag">🏛️ 다산 원칙 — 여박총피법(如剝蔥皮)</div>
+<p>"양파 껍질을 벗기듯 한 겹씩 파고든다." 온톨로지를 단번에 이해하려 하지 말고, 층을 나눠서 접근한다.</p>
+</div>
+
+<h3>핵심 개념</h3>
+<p><b>온톨로지(Ontology)</b>는 원래 철학 용어로 "존재론"이라는 뜻이다. 컴퓨터 과학에서는 <b>특정 도메인의 개념과 그 관계를 형식적으로 정의한 것</b>을 말한다.</p>
+
+<p>비유하자면, <b>데이터 모델이 건물의 설계도</b>라면 <b>온톨로지는 도시 계획</b>이다. 설계도는 "이 건물에 방이 몇 개인가"를 말하지만, 도시 계획은 "건물이 서로 어떤 관계인가, 도로는 어떻게 연결되는가, 어떤 규칙이 적용되는가"까지 말한다.</p>
+
+<p>온톨로지의 구성 요소:</p>
+<ul>
+<li><b>클래스(Class)</b> — 개념의 범주. "기계", "작업자", "작업 지시서"</li>
+<li><b>인스턴스(Instance)</b> — 클래스의 구체적 개체. "CNC 선반 #3", "김철수"</li>
+<li><b>프로퍼티(Property)</b> — 인스턴스의 속성. "상태: 가동중", "등급: 우등"</li>
+<li><b>관계(Relation)</b> — 인스턴스 간 연결. "김철수 → 담당 → CNC 선반 #3"</li>
+<li><b>규칙(Rule)</b> — 도메인 제약. "고장 상태인 기계에 작업 지시를 내릴 수 없다"</li>
+</ul>
+
+<h3>왜 이게 필요한가? (한 겹 더)</h3>
+<p>데이터베이스 테이블만으로 충분하지 않은가? 대부분의 앱에서는 충분하다. 하지만 <b>AI 에이전트가 도메인을 이해해야 할 때</b> 상황이 달라진다.</p>
+<p>에이전트에게 "작업 지시서를 만들어줘"라고 했을 때, 에이전트가 알아야 하는 것:</p>
+<ol>
+<li>작업 지시서에 어떤 필드가 있는가? (스키마)</li>
+<li>작업 지시서는 어떤 객체와 연결되는가? (관계)</li>
+<li>작업 지시서를 만들 때 어떤 규칙이 적용되는가? (제약)</li>
+<li>이 행위가 시스템 상태를 어떻게 바꾸는가? (부작용)</li>
+</ol>
+<p>온톨로지는 이 4가지를 <b>하나의 일관된 구조</b>로 제공한다. 에이전트가 "아, 이 도메인에서는 이렇게 돌아가는구나"를 프로그래밍 없이 파악할 수 있게 한다.</p>
+
+<h3>비교로 이해하기 (피차비대법)</h3>
+<table>
+<tr><th>구분</th><th>데이터 모델 (ERD)</th><th>온톨로지</th></tr>
+<tr><td>목적</td><td>데이터 저장 구조 설계</td><td>도메인 지식 표현</td></tr>
+<tr><td>관계</td><td>FK(외래키) 기반</td><td>의미적 관계 (링크)</td></tr>
+<tr><td>행위</td><td>별도 비즈니스 로직</td><td>액션으로 내장</td></tr>
+<tr><td>추론</td><td>쿼리로 직접 기술</td><td>관계 따라 자동 추론 가능</td></tr>
+<tr><td>변경 이력</td><td>별도 구현 필요</td><td>감사 로그 내장</td></tr>
+<tr><td>AI 친화성</td><td>스키마 읽기만 가능</td><td>도메인 전체 이해 가능</td></tr>
+</table>
+
+<h3>반대로 생각하면? (일반지도법)</h3>
+<p>온톨로지 없이 에이전트를 만들면? 에이전트에게 모든 도메인 지식을 <b>시스템 프롬프트로 주입</b>해야 한다. 도메인이 바뀔 때마다 프롬프트를 전부 다시 써야 하고, 규칙 하나 바뀌면 어디서 깨지는지 추적이 불가능하다. 온톨로지는 이 지식을 <b>구조화된 데이터</b>로 바꿔서, 에이전트가 동적으로 읽고 따르게 한다.</p>
+
+<div class="practice">
+<div class="label">🔨 실습 — 정과실천법(定課實踐)</div>
+<p>자기가 잘 아는 도메인 하나를 골라 온톨로지 5요소로 정리해보라:</p>
+<ol>
+<li>클래스 3개 이상 나열</li>
+<li>각 클래스의 인스턴스 예시 2개씩</li>
+<li>관계 2개 이상 정의</li>
+<li>규칙 1개 이상 정의</li>
+</ol>
+<p>예: 커피숍 → 클래스: 메뉴, 주문, 바리스타 / 관계: 바리스타 → 만든다 → 주문 / 규칙: 재고 0인 메뉴는 주문 불가</p>
+</div>
+
+<div class="memo">
+<div class="label">📝 수사차록법 — 내 생각 쓰기</div>
+<textarea placeholder="온톨로지와 데이터 모델의 차이를 내 말로 한 문장으로 정리하면?"></textarea>
+</div>
+
+<div class="review">
+<div class="label">🔁 반복참정법 — 다시 확인</div>
+<div class="q">온톨로지의 5가지 구성 요소를 말해보라.</div>
+<div class="q">데이터 모델과 온톨로지의 "행위(Action)" 표현 방식 차이는?</div>
+<div class="q">AI 에이전트에게 온톨로지가 필요한 핵심 이유를 한 문장으로 말해보라.</div>
+</div>
+
+<div class="ch-nav">
+<button class="ch-btn" onclick="goto(1)">← 이전</button>
+<button class="ch-btn" onclick="goto(3)">다음: Ch 2. 4가지 기본 요소 →</button>
+</div>
+</div>
+
+<!-- ============================================================ -->
+<!-- Ch 2. 4가지 기본 요소 -->
+<!-- ============================================================ -->
+<div class="chapter" id="ch3">
+<h2 class="ch-title">Ch 2. 4가지 기본 요소</h2>
+<p class="ch-sub">객체 타입, 링크, 액션, 감사 로그</p>
+
+<div class="dasan">
+<div class="tag">🏛️ 다산 원칙 — 휘분류취법(彙分類聚)</div>
+<p>"모아서 나누고, 분류하여 모아라." 온톨로지의 구성 요소를 명확한 범주로 나눈다.</p>
+</div>
+
+<h3>핵심 개념</h3>
+<p>이 교재에서 사용하는 온톨로지는 4가지 기본 요소로 구성된다. 이것은 학술적 온톨로지(OWL, RDF)를 실용적으로 단순화한 것이다.</p>
+
+<h3>① 객체 타입 (Object Type)</h3>
+<p>도메인의 핵심 엔티티를 정의한다. 데이터베이스의 테이블과 유사하지만, <b>의미(semantics)</b>를 함께 담는다.</p>
+<pre><code>// 객체 타입 정의
+const MachineType = {
+  name: "Machine",
+  description: "제조 공정에 사용되는 기계 장비",
+  properties: {
+    id:       { type: "string", primary: true },
+    name:     { type: "string", required: true },
+    status:   { type: "enum", values: ["running","idle","maintenance","broken"] },
+    location: { type: "string" },
+  }
+};
+</code></pre>
+
+<h3>② 링크 (Link)</h3>
+<p>객체 간의 <b>의미적 관계</b>를 정의한다. FK와 달리, 관계의 <b>이름과 방향</b>이 있어서 에이전트가 "이 기계를 담당하는 사람이 누구야?"라는 질문에 관계를 따라 답할 수 있다.</p>
+<pre><code>// 링크 정의
+const OperatesLink = {
+  name: "operates",
+  from: "Worker",       // 출발 객체 타입
+  to: "Machine",        // 도착 객체 타입
+  cardinality: "many-to-many",
+  description: "작업자가 해당 기계를 운용한다"
+};
+</code></pre>
+
+<h3>③ 액션 (Action)</h3>
+<p>객체의 상태를 변경하는 <b>허용된 행위</b>를 정의한다. API 엔드포인트가 아니라 <b>도메인 행위</b>다. 에이전트는 액션 목록을 읽어서 "이 도메인에서 내가 할 수 있는 것"을 파악한다.</p>
+<pre><code>// 액션 정의
+const ScheduleMaintenanceAction = {
+  name: "scheduleMaintenance",
+  target: "Machine",
+  description: "기계의 유지보수 일정을 등록한다",
+  parameters: {
+    machineId: { type: "string", required: true },
+    date:      { type: "date", required: true },
+    reason:    { type: "string" },
+  },
+  preconditions: [
+    "machine.status !== 'broken'"  // 고장 상태면 수리 먼저
+  ],
+  sideEffects: [
+    "machine.status → 'maintenance'",
+    "감사 로그 생성"
+  ]
+};
+</code></pre>
+
+<h3>④ 감사 로그 (Audit Log)</h3>
+<p>모든 액션 실행의 <b>변경 불가능한 기록</b>이다. 누가, 언제, 무엇을, 왜 했는지 추적한다. HITL(Human-in-the-Loop)에서 특히 중요하다.</p>
+<pre><code>// 감사 로그 엔트리 예시
+{
+  id: "audit-001",
+  timestamp: "2026-04-20T10:30:00Z",
+  actor: { type: "agent", id: "maintenance-agent" },
+  action: "scheduleMaintenance",
+  target: { type: "Machine", id: "cnc-003" },
+  params: { date: "2026-04-25", reason: "정기점검" },
+  result: "success",
+  approvedBy: { type: "human", id: "worker-kim" }  // HITL인 경우
+}
+</code></pre>
+
+<h3>4요소의 관계</h3>
+<div class="arch-diagram">
+  객체 타입 ──── 링크 ────  객체 타입
+     │                         │
+     └──── 액션 정의 ──────────┘
+              │
+              ▼
+          감사 로그 (모든 액션 실행 기록)
+</div>
+
+<h3>비교로 이해하기</h3>
+<table>
+<tr><th>온톨로지 요소</th><th>RDBMS 대응</th><th>차이점</th></tr>
+<tr><td>객체 타입</td><td>테이블</td><td>의미(description)와 제약을 함께 정의</td></tr>
+<tr><td>링크</td><td>외래키/조인 테이블</td><td>이름과 방향, 의미적 설명 포함</td></tr>
+<tr><td>액션</td><td>저장 프로시저/API</td><td>사전조건·부작용이 선언적으로 정의</td></tr>
+<tr><td>감사 로그</td><td>audit 테이블</td><td>온톨로지에 내장, 모든 액션에 자동 적용</td></tr>
+</table>
+
+<h3>반대로 생각하면?</h3>
+<p>감사 로그 없이 에이전트를 운영하면? 에이전트가 "왜 이 기계가 maintenance 상태야?"라는 질문에 답할 수 없다. 더 심각한 건, 에이전트가 실수했을 때 <b>무엇이 잘못되었는지 추적할 방법이 없다</b>. 감사 로그는 에이전트의 "양심"이다.</p>
+
+<div class="practice">
+<div class="label">🔨 실습 — 정과실천법</div>
+<p>제조업 도메인에서 아래 4요소를 직접 정의해보라:</p>
+<ol>
+<li>객체 타입 3개: Machine, Worker, WorkOrder</li>
+<li>링크 2개: Worker operates Machine, WorkOrder targets Machine</li>
+<li>액션 2개: createWorkOrder, completeWorkOrder</li>
+<li>감사 로그 스키마: 어떤 필드가 필요한가?</li>
+</ol>
+</div>
+
+<div class="memo">
+<div class="label">📝 수사차록법 — 내 생각 쓰기</div>
+<textarea placeholder="4가지 요소 중 가장 새로운 개념은? 왜?"></textarea>
+</div>
+
+<div class="review">
+<div class="label">🔁 반복참정법 — 다시 확인</div>
+<div class="q">객체 타입과 데이터베이스 테이블의 결정적 차이는?</div>
+<div class="q">링크에 "이름과 방향"이 왜 중요한가? 에이전트 관점에서 설명해보라.</div>
+<div class="q">액션의 preconditions(사전조건)이 없으면 어떤 문제가 생기는가?</div>
+</div>
+
+<div class="ch-nav">
+<button class="ch-btn" onclick="goto(2)">← 이전</button>
+<button class="ch-btn" onclick="goto(4)">다음: Ch 3. 왜 AI에 온톨로지가 필요한가 →</button>
+</div>
+</div>
+
+<!-- ============================================================ -->
+<!-- Ch 3. 왜 AI 에이전트에 온톨로지가 필요한가 -->
+<!-- ============================================================ -->
+<div class="chapter" id="ch4">
+<h2 class="ch-title">Ch 3. 왜 AI 에이전트에 온톨로지가 필요한가</h2>
+<p class="ch-sub">프롬프트 엔지니어링의 한계를 넘어서</p>
+
+<div class="dasan">
+<div class="tag">🏛️ 다산 원칙 — 층체판석법(層遞判析)</div>
+<p>"단계별로 차곡차곡 분석하라." 에이전트의 한계를 층층이 쌓아가며 이해한다.</p>
+</div>
+
+<h3>핵심 개념</h3>
+<p>LLM 기반 에이전트는 놀라운 능력이 있지만 근본적인 한계도 있다. <b>환각(hallucination)</b> — 없는 사실을 만들어낸다. <b>일관성 부재</b> — 같은 질문에 다른 답을 한다. <b>도메인 무지</b> — 특정 산업의 규칙을 모른다.</p>
+
+<p>온톨로지는 이 세 가지를 동시에 해결한다:</p>
+<ul>
+<li><b>환각 방지</b>: 에이전트가 실행할 수 있는 액션이 온톨로지에 <b>명시적으로 정의</b>되어 있다. 정의에 없는 행위는 할 수 없다.</li>
+<li><b>일관성 보장</b>: 객체 타입의 스키마와 링크 구조가 고정되어 있으므로, 에이전트는 항상 같은 구조로 응답한다.</li>
+<li><b>도메인 이해</b>: 온톨로지 자체가 도메인 지식이다. 에이전트에게 "이 온톨로지를 읽어"라고 하면 도메인 전문가 수준의 맥락을 갖게 된다.</li>
+</ul>
+
+<h3>ReAct 패턴과 온톨로지의 시너지</h3>
+<p>Yao et al. (2022)의 <b>ReAct</b> 논문은 LLM이 추론(Reasoning)과 행동(Acting)을 번갈아 수행하면 성능이 크게 향상된다는 것을 보였다. 온톨로지는 이 패턴의 "행동" 부분에 <b>구조화된 도구 목록</b>을 제공한다.</p>
+
+<pre><code>// ReAct + 온톨로지 흐름
+사용자: "CNC 3번 기계 다음 주 화요일에 정비 예약해줘"
+
+에이전트 추론: 사용자가 Machine 객체에 대한 scheduleMaintenance 
+              액션을 요청하고 있다.
+
+에이전트 행동: 온톨로지에서 scheduleMaintenance 액션 조회
+              → preconditions 확인: machine.status !== 'broken' ✓
+              → 파라미터 매핑: machineId="cnc-003", date="2026-04-28"
+              → API 호출
+
+에이전트 관찰: 성공. 감사 로그 생성됨.
+에이전트 응답: "CNC 3번 기계의 정비가 4월 28일로 예약되었습니다."
+</code></pre>
+
+<h3>비교로 이해하기</h3>
+<table>
+<tr><th>접근법</th><th>도메인 지식 전달 방식</th><th>장점</th><th>한계</th></tr>
+<tr><td>프롬프트 주입</td><td>시스템 프롬프트에 텍스트로</td><td>빠른 프로토타입</td><td>길어지면 성능 저하, 변경 어려움</td></tr>
+<tr><td>RAG</td><td>문서 검색 후 컨텍스트 삽입</td><td>대량 정보 처리</td><td>비구조적, 추론 한계</td></tr>
+<tr><td>Fine-tuning</td><td>모델 가중치에 학습</td><td>깊은 이해</td><td>비용, 업데이트 어려움</td></tr>
+<tr><td><b>온톨로지</b></td><td>구조화된 도메인 모델</td><td>정확, 일관, 동적 업데이트</td><td>초기 설계 비용</td></tr>
+</table>
+
+<h3>반대로 생각하면?</h3>
+<p>온톨로지 없이 ReAct만 쓰면? 에이전트가 사용할 수 있는 도구 목록을 <b>하드코딩</b>해야 한다. 도메인이 바뀔 때마다 코드를 수정해야 하고, "이 도구가 적절한가?"를 에이전트가 스스로 판단하기 어렵다. 온톨로지가 있으면 에이전트는 <b>도구 카탈로그를 동적으로 읽는다</b>.</p>
+
+<div class="practice">
+<div class="label">🔨 실습 — 정과실천법</div>
+<p>아래 시나리오에서 프롬프트 주입 vs 온톨로지 접근의 차이를 비교하라:</p>
+<ol>
+<li>시나리오: "보험 청구서를 검토하고 승인/반려 판단을 내리는 에이전트"</li>
+<li>프롬프트 주입이라면 시스템 프롬프트에 어떤 내용을 넣어야 하는가?</li>
+<li>온톨로지라면 어떤 객체 타입, 링크, 액션을 정의하겠는가?</li>
+<li>보험 상품이 추가될 때 각 접근법에서 무엇을 바꿔야 하는가?</li>
+</ol>
+</div>
+
+<div class="memo">
+<div class="label">📝 수사차록법 — 내 생각 쓰기</div>
+<textarea placeholder="내가 만들고 싶은 에이전트에 온톨로지가 왜 필요한가? (또는 필요 없다면 왜?)"></textarea>
+</div>
+
+<div class="review">
+<div class="label">🔁 반복참정법 — 다시 확인</div>
+<div class="q">온톨로지가 에이전트의 환각(hallucination)을 어떻게 방지하는가?</div>
+<div class="q">ReAct 패턴에서 온톨로지는 어떤 역할을 하는가?</div>
+<div class="q">프롬프트 주입 대비 온톨로지의 가장 큰 실용적 장점은?</div>
+</div>
+
+<div class="ch-nav">
+<button class="ch-btn" onclick="goto(3)">← 이전</button>
+<button class="ch-btn" onclick="goto(5)">다음: Ch 4. Claude Code SDK 셋업 →</button>
+</div>
+</div>
+
+<!-- ============================================================ -->
+<!-- Ch 4. Claude Code SDK 셋업 -->
+<!-- ============================================================ -->
+<div class="chapter" id="ch5">
+<h2 class="ch-title">Ch 4. Claude Code SDK 셋업</h2>
+<p class="ch-sub">개발 환경 준비와 첫 번째 에이전트</p>
+
+<div class="dasan">
+<div class="tag">🏛️ 다산 원칙 — 조례최중법(條例最重)</div>
+<p>"조례(규칙)를 먼저 정한다." 환경 설정은 가장 먼저 규칙을 세우는 일이다.</p>
+</div>
+
+<h3>핵심 개념</h3>
+<p><b>Claude Code SDK</b>는 Anthropic의 Claude 모델에 도구 사용(tool use) 기능을 제공하는 공식 SDK다. 에이전트가 외부 도구를 호출하려면 이 SDK가 인터페이스 역할을 한다.</p>
+
+<p>SDK의 핵심 개념 3가지:</p>
+<ul>
+<li><b>Tool Definition</b> — 에이전트가 사용할 수 있는 도구를 JSON Schema로 정의</li>
+<li><b>Tool Call</b> — Claude가 추론 후 "이 도구를 호출하겠다"고 응답</li>
+<li><b>Tool Result</b> — 개발자가 실제 함수를 실행하고 결과를 Claude에 전달</li>
+</ul>
+
+<h3>환경 설정</h3>
+<pre><code># 프로젝트 초기화
+mkdir ontology-agent && cd ontology-agent
+npm init -y
+
+# 핵심 패키지 설치
+npm install @anthropic-ai/sdk   # Claude SDK
+npm install hono                 # 백엔드 프레임워크
+npm install @neondatabase/serverless  # Neon PostgreSQL
+npm install zod                  # 스키마 검증
+
+# 개발 도구
+npm install -D typescript @types/node tsx
+
+# 환경변수 설정
+echo "ANTHROPIC_API_KEY=sk-ant-..." > .env
+echo "DATABASE_URL=postgresql://..." >> .env
+</code></pre>
+
+<h3>첫 번째 에이전트: 도구 없는 기본형</h3>
+<pre><code>// src/agent-basic.ts
+import Anthropic from "@anthropic-ai/sdk";
+
+const client = new Anthropic();
+
+async function chat(userMessage: string) {
+  const response = await client.messages.create({
+    model: "claude-sonnet-4-20250514",
+    max_tokens: 1024,
+    system: "당신은 제조업 현장 도우미입니다.",
+    messages: [{ role: "user", content: userMessage }],
+  });
+  return response.content[0].type === "text" 
+    ? response.content[0].text 
+    : "";
+}
+
+// 실행
+chat("CNC 선반의 정기점검 주기는 보통 얼마인가요?")
+  .then(console.log);
+</code></pre>
+
+<h3>도구가 있는 에이전트</h3>
+<pre><code>// src/agent-with-tools.ts
+import Anthropic from "@anthropic-ai/sdk";
+
+const client = new Anthropic();
+
+// 도구 정의 — 온톨로지의 "액션"이 여기서 도구로 변환된다
+const tools: Anthropic.Tool[] = [
+  {
+    name: "getMachineStatus",
+    description: "특정 기계의 현재 상태를 조회한다",
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        machineId: { 
+          type: "string", 
+          description: "기계 ID (예: cnc-003)" 
+        }
+      },
+      required: ["machineId"]
+    }
+  }
+];
+
+// 도구 실행 함수
+async function executeTool(name: string, input: any) {
+  if (name === "getMachineStatus") {
+    // 실제로는 DB 조회
+    return { machineId: input.machineId, status: "running", uptime: "142h" };
+  }
+  throw new Error(`Unknown tool: ${name}`);
+}
+
+// 에이전트 루프 (ReAct 패턴)
+async function agentLoop(userMessage: string) {
+  let messages: Anthropic.MessageParam[] = [
+    { role: "user", content: userMessage }
+  ];
+
+  while (true) {
+    const response = await client.messages.create({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 1024,
+      tools,
+      messages,
+    });
+
+    // 도구 호출이 없으면 최종 응답
+    if (response.stop_reason === "end_turn") {
+      const text = response.content.find(b => b.type === "text");
+      return text ? text.text : "";
+    }
+
+    // 도구 호출 처리
+    const toolUses = response.content.filter(b => b.type === "tool_use");
+    messages.push({ role: "assistant", content: response.content });
+
+    const results = [];
+    for (const tu of toolUses) {
+      if (tu.type === "tool_use") {
+        const result = await executeTool(tu.name, tu.input);
+        results.push({
+          type: "tool_result" as const,
+          tool_use_id: tu.id,
+          content: JSON.stringify(result),
+        });
+      }
+    }
+    messages.push({ role: "user", content: results });
+  }
+}
+</code></pre>
+
+<h3>비교로 이해하기</h3>
+<table>
+<tr><th>구분</th><th>도구 없는 에이전트</th><th>도구 있는 에이전트</th></tr>
+<tr><td>지식 소스</td><td>학습 데이터만</td><td>학습 + 실시간 데이터</td></tr>
+<tr><td>행동 범위</td><td>텍스트 생성만</td><td>외부 시스템 조작 가능</td></tr>
+<tr><td>정확도</td><td>환각 위험</td><td>실제 데이터 기반 응답</td></tr>
+<tr><td>복잡도</td><td>단순</td><td>루프 + 에러 핸들링 필요</td></tr>
+</table>
+
+<h3>반대로 생각하면?</h3>
+<p>도구 정의(Tool Definition) 없이 에이전트에게 "DB를 직접 조회해"라고 하면? Claude는 SQL을 생성할 수는 있지만, 실제 DB 커넥션이 없다. 도구 정의가 <b>에이전트의 팔과 다리</b>다.</p>
+
+<div class="practice">
+<div class="label">🔨 실습 — 정과실천법</div>
+<ol>
+<li>위의 환경 설정 코드를 따라 프로젝트를 생성한다</li>
+<li>기본형 에이전트를 실행하고 응답을 확인한다</li>
+<li>getMachineStatus 도구를 추가한 에이전트를 실행한다</li>
+<li>"CNC 3번 기계 상태 알려줘"라고 질문하고 도구 호출이 일어나는지 확인한다</li>
+</ol>
+</div>
+
+<div class="memo">
+<div class="label">📝 수사차록법 — 내 생각 쓰기</div>
+<textarea placeholder="Tool Definition의 description이 에이전트 성능에 어떤 영향을 줄까?"></textarea>
+</div>
+
+<div class="review">
+<div class="label">🔁 반복참정법 — 다시 확인</div>
+<div class="q">Claude SDK에서 도구 호출의 3단계(정의-호출-결과)를 설명해보라.</div>
+<div class="q">agentLoop에서 while(true)가 끝나는 조건은?</div>
+<div class="q">도구의 input_schema에 description을 넣는 이유는?</div>
+</div>
+
+<div class="ch-nav">
+<button class="ch-btn" onclick="goto(4)">← 이전</button>
+<button class="ch-btn" onclick="goto(6)">다음: Ch 5. 읽기 전용 에이전트 →</button>
+</div>
+</div>
+
+<!-- ============================================================ -->
+<!-- Ch 5. 읽기 전용 분석 에이전트 만들기 -->
+<!-- ============================================================ -->
+<div class="chapter" id="ch6">
+<h2 class="ch-title">Ch 5. 읽기 전용 분석 에이전트 만들기</h2>
+<p class="ch-sub">안전하게 데이터를 읽고 분석하는 에이전트</p>
+
+<div class="dasan">
+<div class="tag">🏛️ 다산 원칙 — 공심공안법(公心公眼)</div>
+<p>"공정한 마음으로 공정한 눈을 가져라." 에이전트가 데이터를 있는 그대로 읽고 보고하도록 한다.</p>
+</div>
+
+<h3>핵심 개념</h3>
+<p><b>읽기 전용 에이전트</b>는 시스템의 상태를 변경하지 않고 오직 조회(SELECT)만 하는 에이전트다. 가장 안전한 에이전트 유형이며, 모든 에이전트 개발의 출발점이다.</p>
+
+<p>제조업 도메인에서 읽기 전용 에이전트가 할 수 있는 일:</p>
+<ul>
+<li>기계 상태 조회 및 요약</li>
+<li>작업 지시서 목록 필터링</li>
+<li>생산량 통계 계산</li>
+<li>이상 패턴 감지 (읽기 데이터 기반)</li>
+</ul>
+
+<h3>온톨로지에서 읽기 도구 도출</h3>
+<p>온톨로지의 객체 타입과 링크에서 자동으로 읽기 도구를 생성할 수 있다:</p>
+<pre><code>// ontology-to-tools.ts — 온톨로지 → 읽기 도구 자동 생성
+function generateReadTools(ontology: Ontology): Anthropic.Tool[] {
+  const tools: Anthropic.Tool[] = [];
+  
+  for (const objectType of ontology.objectTypes) {
+    // 단일 조회 도구
+    tools.push({
+      name: `get${objectType.name}`,
+      description: `${objectType.description}를 ID로 조회한다`,
+      input_schema: {
+        type: "object",
+        properties: {
+          id: { type: "string", description: `${objectType.name} ID` }
+        },
+        required: ["id"]
+      }
+    });
+    
+    // 목록 조회 도구
+    tools.push({
+      name: `list${objectType.name}s`,
+      description: `${objectType.description} 목록을 필터링하여 조회한다`,
+      input_schema: {
+        type: "object",
+        properties: {
+          filter: { type: "object", description: "필터 조건" },
+          limit: { type: "number", description: "최대 결과 수" }
+        }
+      }
+    });
+  }
+  
+  // 링크 기반 관계 조회 도구
+  for (const link of ontology.links) {
+    tools.push({
+      name: `get${link.from}${link.name}`,
+      description: `${link.from}이 ${link.description}하는 ${link.to} 목록을 조회`,
+      input_schema: {
+        type: "object",
+        properties: {
+          [`${link.from.toLowerCase()}Id`]: { type: "string" }
+        },
+        required: [`${link.from.toLowerCase()}Id`]
+      }
+    });
+  }
+  
+  return tools;
+}
+</code></pre>
+
+<h3>Neon PostgreSQL과 연결</h3>
+<pre><code>// src/db.ts
+import { neon } from "@neondatabase/serverless";
+
+const sql = neon(process.env.DATABASE_URL!);
+
+// 읽기 전용 도구 핸들러
+export async function getMachine(id: string) {
+  const rows = await sql`
+    SELECT id, name, status, location, last_maintenance
+    FROM machines WHERE id = ${id}
+  `;
+  return rows[0] ?? null;
+}
+
+export async function listMachines(filter?: { status?: string }, limit = 20) {
+  if (filter?.status) {
+    return sql`
+      SELECT * FROM machines 
+      WHERE status = ${filter.status} 
+      LIMIT ${limit}
+    `;
+  }
+  return sql`SELECT * FROM machines LIMIT ${limit}`;
+}
+
+export async function getWorkerMachines(workerId: string) {
+  return sql`
+    SELECT m.* FROM machines m
+    JOIN worker_machines wm ON m.id = wm.machine_id
+    WHERE wm.worker_id = ${workerId}
+  `;
+}
+</code></pre>
+
+<h3>비교로 이해하기</h3>
+<table>
+<tr><th>관점</th><th>직접 SQL 작성</th><th>온톨로지 기반 도구</th></tr>
+<tr><td>에이전트에게 노출</td><td>SQL 전체 (위험)</td><td>도구 인터페이스만 (안전)</td></tr>
+<tr><td>접근 범위</td><td>제한 어려움</td><td>정의된 도구만 접근 가능</td></tr>
+<tr><td>도메인 변경</td><td>SQL 수정</td><td>온톨로지 수정 → 도구 자동 재생성</td></tr>
+<tr><td>에러 가능성</td><td>잘못된 SQL 생성</td><td>스키마 검증으로 방지</td></tr>
+</table>
+
+<h3>반대로 생각하면?</h3>
+<p>에이전트에게 SQL 직접 실행 권한을 주면? <code>DROP TABLE</code>이나 <code>DELETE FROM</code>을 실행할 위험이 있다. 읽기 전용 도구로 제한하는 것은 <b>최소 권한 원칙</b>의 적용이다.</p>
+
+<div class="practice">
+<div class="label">🔨 실습 — 정과실천법</div>
+<ol>
+<li>Neon 무료 계정 생성 → PostgreSQL 데이터베이스 만들기</li>
+<li>machines, workers, worker_machines 테이블 생성 + 샘플 데이터 삽입</li>
+<li>위의 읽기 도구를 에이전트에 연결하고 "고장 난 기계 목록 보여줘"로 테스트</li>
+<li>에이전트가 도구를 올바르게 선택하는지, 결과를 자연어로 잘 요약하는지 확인</li>
+</ol>
+</div>
+
+<div class="memo">
+<div class="label">📝 수사차록법 — 내 생각 쓰기</div>
+<textarea placeholder="온톨로지에서 도구를 자동 생성하는 패턴의 장단점은?"></textarea>
+</div>
+
+<div class="review">
+<div class="label">🔁 반복참정법 — 다시 확인</div>
+<div class="q">읽기 전용 에이전트가 반드시 "읽기 전용"이어야 하는 이유는?</div>
+<div class="q">온톨로지의 링크가 읽기 도구로 어떻게 변환되는가?</div>
+<div class="q">에이전트에게 SQL 직접 실행을 허용하지 않는 것과 도구 제한의 관계는?</div>
+</div>
+
+<div class="ch-nav">
+<button class="ch-btn" onclick="goto(5)">← 이전</button>
+<button class="ch-btn" onclick="goto(7)">다음: Ch 6. 상태 변경 에이전트 →</button>
+</div>
+</div>
+
+<!-- ============================================================ -->
+<!-- Ch 6. 상태 변경 에이전트 만들기 -->
+<!-- ============================================================ -->
+<div class="chapter" id="ch7">
+<h2 class="ch-title">Ch 6. 상태를 변경하는 액션 에이전트 만들기</h2>
+<p class="ch-sub">읽기에서 쓰기로 — 위험과 통제의 균형</p>
+
+<div class="dasan">
+<div class="tag">🏛️ 다산 원칙 — 무징불신법(無懲不信)</div>
+<p>"확인 안 된 건 믿지 않는다." 상태를 바꾸기 전에 반드시 사전조건을 검증한다.</p>
+</div>
+
+<h3>핵심 개념</h3>
+<p>읽기 전용 에이전트가 "눈"이라면, 상태 변경 에이전트는 "손"이다. <b>온톨로지의 액션(Action)</b>이 이 단계에서 도구로 변환된다.</p>
+
+<p>핵심 차이: 쓰기 도구에는 반드시 <b>사전조건(preconditions)</b>, <b>부작용(side effects)</b>, <b>감사 로깅</b>이 포함되어야 한다.</p>
+
+<h3>액션 → 쓰기 도구 변환</h3>
+<pre><code>// 온톨로지 액션 정의
+const actions = {
+  scheduleMaintenance: {
+    target: "Machine",
+    description: "기계의 유지보수 일정을 등록한다",
+    parameters: {
+      machineId: { type: "string", required: true },
+      date: { type: "string", format: "date", required: true },
+      reason: { type: "string" },
+    },
+    preconditions: ["machine.status !== 'broken'"],
+    sideEffects: ["machine.status → 'maintenance'"],
+  },
+  updateMachineStatus: {
+    target: "Machine",
+    description: "기계의 상태를 변경한다",
+    parameters: {
+      machineId: { type: "string", required: true },
+      newStatus: { type: "enum", values: ["running","idle","maintenance","broken"] },
+    },
+    preconditions: [],
+    sideEffects: ["감사 로그 생성"],
+  }
+};
+
+// 도구 변환 + 핸들러
+async function executeAction(actionName: string, params: any) {
+  const action = actions[actionName];
+  if (!action) throw new Error(`Unknown action: ${actionName}`);
+
+  // 1. 사전조건 검증
+  if (actionName === "scheduleMaintenance") {
+    const machine = await getMachine(params.machineId);
+    if (!machine) throw new Error("Machine not found");
+    if (machine.status === "broken") {
+      throw new Error("고장 상태인 기계에는 정비를 예약할 수 없습니다. 수리를 먼저 진행하세요.");
+    }
+  }
+
+  // 2. 실행
+  const result = await performAction(actionName, params);
+
+  // 3. 감사 로그 기록
+  await sql`
+    INSERT INTO audit_logs (action, target_type, target_id, params, result, actor, timestamp)
+    VALUES (${actionName}, ${action.target}, ${params.machineId}, 
+            ${JSON.stringify(params)}, ${JSON.stringify(result)}, 
+            'agent', NOW())
+  `;
+
+  return result;
+}
+</code></pre>
+
+<h3>감사 로그 테이블</h3>
+<pre><code>CREATE TABLE audit_logs (
+  id          SERIAL PRIMARY KEY,
+  action      VARCHAR(100) NOT NULL,
+  target_type VARCHAR(50) NOT NULL,
+  target_id   VARCHAR(100) NOT NULL,
+  params      JSONB,
+  result      JSONB,
+  actor       VARCHAR(100) NOT NULL,
+  approved_by VARCHAR(100),      -- HITL인 경우
+  timestamp   TIMESTAMPTZ DEFAULT NOW()
+);
+</code></pre>
+
+<h3>비교로 이해하기</h3>
+<table>
+<tr><th>구분</th><th>읽기 도구</th><th>쓰기 도구 (액션)</th></tr>
+<tr><td>위험도</td><td>낮음</td><td>높음</td></tr>
+<tr><td>사전조건</td><td>불필요</td><td>필수</td></tr>
+<tr><td>감사 로그</td><td>선택</td><td>필수</td></tr>
+<tr><td>롤백 가능성</td><td>해당 없음</td><td>고려 필요</td></tr>
+<tr><td>권한</td><td>모두 허용 가능</td><td>역할 기반 제한</td></tr>
+</table>
+
+<h3>반대로 생각하면?</h3>
+<p>사전조건 검증 없이 쓰기 도구를 제공하면? 에이전트가 "고장 난 기계에 정비 예약"같은 논리적 오류를 발생시킨다. 감사 로그가 없으면 문제 발생 시 원인 추적이 불가능하다. <b>쓰기 도구는 반드시 "안전장치"와 함께 제공한다.</b></p>
+
+<div class="practice">
+<div class="label">🔨 실습 — 정과실천법</div>
+<ol>
+<li>audit_logs 테이블을 생성한다</li>
+<li>scheduleMaintenance와 updateMachineStatus 도구를 에이전트에 추가한다</li>
+<li>"CNC 3번 기계를 정비 상태로 바꿔줘"로 테스트한다</li>
+<li>audit_logs 테이블을 조회하여 로그가 정상 기록되었는지 확인한다</li>
+<li>고장 상태 기계에 정비 예약을 시도하여 사전조건이 작동하는지 확인한다</li>
+</ol>
+</div>
+
+<div class="memo">
+<div class="label">📝 수사차록법 — 내 생각 쓰기</div>
+<textarea placeholder="사전조건(preconditions)을 코드가 아닌 온톨로지에 선언하는 것의 가치는?"></textarea>
+</div>
+
+<div class="review">
+<div class="label">🔁 반복참정법 — 다시 확인</div>
+<div class="q">쓰기 도구에 사전조건이 필수인 이유를 구체적 시나리오로 설명해보라.</div>
+<div class="q">감사 로그에 반드시 포함되어야 하는 5가지 정보는?</div>
+<div class="q">읽기 도구와 쓰기 도구를 분리하는 것이 보안에 어떤 영향을 주는가?</div>
+</div>
+
+<div class="ch-nav">
+<button class="ch-btn" onclick="goto(6)">← 이전</button>
+<button class="ch-btn" onclick="goto(8)">다음: Ch 7. 외부 세계와 연결 →</button>
+</div>
+</div>
+
+<!-- ============================================================ -->
+<!-- Ch 7. 외부 세계와 연결되는 액션 -->
+<!-- ============================================================ -->
+<div class="chapter" id="ch8">
+<h2 class="ch-title">Ch 7. 외부 세계와 연결하기</h2>
+<p class="ch-sub">API 호출, 알림, 서드파티 통합</p>
+
+<div class="dasan">
+<div class="tag">🏛️ 다산 원칙 — 촉류방통법(觸類旁通)</div>
+<p>"유사한 것을 묶어 확장한다." 내부 도구 패턴을 외부 API에도 동일하게 적용한다.</p>
+</div>
+
+<h3>핵심 개념</h3>
+<p>지금까지 만든 에이전트는 자체 데이터베이스와만 대화했다. 현실의 에이전트는 <b>외부 시스템</b>과도 통신해야 한다: 이메일 발송, 슬랙 알림, ERP 시스템 연동, 센서 데이터 수집 등.</p>
+
+<p>외부 연결 도구도 온톨로지 액션과 동일한 구조를 따른다:</p>
+<pre><code>// 외부 알림 액션
+const notifyMaintenanceTeam = {
+  name: "notifyMaintenanceTeam",
+  description: "정비팀에게 슬랙 알림을 보낸다",
+  parameters: {
+    machineId: { type: "string", required: true },
+    message: { type: "string", required: true },
+    urgency: { type: "enum", values: ["low","medium","high"], required: true },
+  },
+  preconditions: [],
+  sideEffects: ["외부 알림 발송", "감사 로그 생성"],
+  external: true  // 외부 시스템 표시
+};
+
+// 핸들러
+async function handleNotifyMaintenanceTeam(params: any) {
+  // 슬랙 웹훅 호출
+  await fetch(process.env.SLACK_WEBHOOK_URL!, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      text: `🔧 [${params.urgency.toUpperCase()}] 기계 ${params.machineId}: ${params.message}`
+    })
+  });
+  
+  return { sent: true, channel: "#maintenance" };
+}
+</code></pre>
+
+<h3>Hono API 서버 구축</h3>
+<pre><code>// src/server.ts
+import { Hono } from "hono";
+import { cors } from "hono/cors";
+
+const app = new Hono();
+app.use("/*", cors());
+
+// 미들웨어: 감사 로깅
+app.use("/api/*", async (c, next) => {
+  const start = Date.now();
+  await next();
+  const ms = Date.now() - start;
+  console.log(`${c.req.method} ${c.req.path} ${c.res.status} ${ms}ms`);
+});
+
+// 온톨로지 기반 라우트
+app.get("/api/machines", async (c) => {
+  const machines = await listMachines();
+  return c.json(machines);
+});
+
+app.get("/api/machines/:id", async (c) => {
+  const machine = await getMachine(c.req.param("id"));
+  return machine ? c.json(machine) : c.json({ error: "Not found" }, 404);
+});
+
+app.post("/api/actions/:actionName", async (c) => {
+  const actionName = c.req.param("actionName");
+  const params = await c.req.json();
+  try {
+    const result = await executeAction(actionName, params);
+    return c.json({ success: true, result });
+  } catch (e: any) {
+    return c.json({ success: false, error: e.message }, 400);
+  }
+});
+
+export default app;
+</code></pre>
+
+<h3>비교로 이해하기</h3>
+<table>
+<tr><th>도구 유형</th><th>대상</th><th>위험 수준</th><th>롤백 가능</th></tr>
+<tr><td>내부 읽기</td><td>자체 DB</td><td>낮음</td><td>해당 없음</td></tr>
+<tr><td>내부 쓰기</td><td>자체 DB</td><td>중간</td><td>가능 (트랜잭션)</td></tr>
+<tr><td>외부 읽기</td><td>외부 API 조회</td><td>낮음</td><td>해당 없음</td></tr>
+<tr><td>외부 쓰기</td><td>이메일, 슬랙 등</td><td><b>높음</b></td><td><b>불가능</b></td></tr>
+</table>
+
+<div class="callout warn">
+<p><b>⚠️ 외부 쓰기 도구는 롤백이 불가능하다.</b> 한 번 보낸 이메일은 취소할 수 없다. 이것이 다음 챕터의 주제인 HITL(Human-in-the-Loop)이 필요한 핵심 이유다.</p>
+</div>
+
+<h3>반대로 생각하면?</h3>
+<p>외부 쓰기를 제한 없이 허용하면? 에이전트가 잘못된 판단으로 전사 슬랙 채널에 긴급 알림을 보내거나, 고객에게 잘못된 이메일을 발송할 수 있다. <b>되돌릴 수 없는 행위</b>에는 반드시 사람의 확인이 필요하다.</p>
+
+<div class="practice">
+<div class="label">🔨 실습 — 정과실천법</div>
+<ol>
+<li>Hono 서버를 구성하고 <code>npm run dev</code>로 실행한다</li>
+<li>GET /api/machines 엔드포인트를 테스트한다</li>
+<li>POST /api/actions/scheduleMaintenance를 curl로 호출해 본다</li>
+<li>(선택) 슬랙 웹훅을 연결하여 알림 도구를 테스트한다</li>
+</ol>
+</div>
+
+<div class="memo">
+<div class="label">📝 수사차록법 — 내 생각 쓰기</div>
+<textarea placeholder="외부 쓰기 도구의 위험을 어떻게 통제할 수 있을까?"></textarea>
+</div>
+
+<div class="review">
+<div class="label">🔁 반복참정법 — 다시 확인</div>
+<div class="q">내부 쓰기와 외부 쓰기의 가장 큰 차이는 무엇인가?</div>
+<div class="q">Hono 미들웨어가 감사 로깅에 적합한 이유는?</div>
+<div class="q">external: true인 액션에는 어떤 추가 안전장치가 필요한가?</div>
+</div>
+
+<div class="ch-nav">
+<button class="ch-btn" onclick="goto(7)">← 이전</button>
+<button class="ch-btn" onclick="goto(9)">다음: Ch 8. HITL 패턴 →</button>
+</div>
+</div>
+
+<!-- ============================================================ -->
+<!-- Ch 8. HITL 패턴 -->
+<!-- ============================================================ -->
+<div class="chapter" id="ch9">
+<h2 class="ch-title">Ch 8. HITL 패턴 — 왜 사람이 필요한가</h2>
+<p class="ch-sub">Human-in-the-Loop: 자동화와 통제의 균형</p>
+
+<div class="dasan">
+<div class="tag">🏛️ 다산 원칙 — 허명공평법(虛明公平)</div>
+<p>"속셈 없이 공평하게 진실을 추구하라." 에이전트가 혼자 판단할 수 없는 영역을 솔직히 인정한다.</p>
+</div>
+
+<h3>핵심 개념</h3>
+<p><b>HITL(Human-in-the-Loop)</b>은 AI가 자동으로 처리하되, 중요한 결정 지점에서 사람의 승인을 받는 패턴이다.</p>
+
+<p>왜 필요한가? 세 가지 이유:</p>
+<ol>
+<li><b>비가역성</b> — 되돌릴 수 없는 행위 (이메일 발송, 주문 취소, 자금 이체)</li>
+<li><b>불확실성</b> — 에이전트의 판단 신뢰도가 임계값 미만일 때</li>
+<li><b>규제/감사</b> — 법적으로 사람의 승인이 필요한 경우 (의료, 금융)</li>
+</ol>
+
+<h3>액션 경계 분류</h3>
+<pre><code>// 온톨로지에 HITL 경계 추가
+const actionBoundary = {
+  // 자동 실행 가능 (Low Risk)
+  getMachine:          { hitl: false },
+  listWorkOrders:      { hitl: false },
+  
+  // 내부 쓰기 — 자동 실행 가능하지만 로깅 필수
+  updateMachineStatus: { hitl: false, auditRequired: true },
+  
+  // HITL 필수 (High Risk)
+  scheduleMaintenance: { hitl: true, reason: "생산 일정에 영향" },
+  deleteWorkOrder:     { hitl: true, reason: "비가역적 행위" },
+  notifyCustomer:      { hitl: true, reason: "외부 커뮤니케이션" },
+};
+</code></pre>
+
+<h3>HITL 판단 매트릭스</h3>
+<table>
+<tr><th></th><th>가역적</th><th>비가역적</th></tr>
+<tr><td><b>내부</b></td><td>✅ 자동</td><td>⚠️ 조건부 HITL</td></tr>
+<tr><td><b>외부</b></td><td>⚠️ 조건부 HITL</td><td>🛑 필수 HITL</td></tr>
+</table>
+
+<h3>비교로 이해하기</h3>
+<table>
+<tr><th>접근법</th><th>설명</th><th>적합한 상황</th></tr>
+<tr><td>완전 자동</td><td>사람 개입 없음</td><td>읽기 전용, 저위험 내부 쓰기</td></tr>
+<tr><td>사후 검토</td><td>실행 후 사람이 확인</td><td>빈도 높고 위험 낮은 액션</td></tr>
+<tr><td>사전 승인 (HITL)</td><td>실행 전 사람 승인</td><td>고위험, 비가역적 액션</td></tr>
+<tr><td>사람 전용</td><td>에이전트는 제안만</td><td>법적 책임이 수반되는 결정</td></tr>
+</table>
+
+<h3>반대로 생각하면?</h3>
+<p>모든 액션을 HITL로 만들면? 에이전트를 쓰는 의미가 없어진다. 반대로 HITL 없이 모든 걸 자동화하면? 한 번의 잘못된 판단이 큰 사고로 이어진다. <b>핵심은 경계 설정</b>이다.</p>
+
+<div class="practice">
+<div class="label">🔨 실습 — 정과실천법</div>
+<ol>
+<li>현재 가지고 있는 액션 목록을 HITL 매트릭스에 배치해보라</li>
+<li>각 액션에 hitl: true/false를 부여하고 그 이유를 적어라</li>
+<li>"이 액션은 정말 HITL이 필요한가?"를 반대로 질문해보라</li>
+</ol>
+</div>
+
+<div class="memo">
+<div class="label">📝 수사차록법 — 내 생각 쓰기</div>
+<textarea placeholder="내 도메인에서 반드시 HITL이 필요한 액션은 무엇이고, 왜인가?"></textarea>
+</div>
+
+<div class="review">
+<div class="label">🔁 반복참정법 — 다시 확인</div>
+<div class="q">HITL이 필요한 3가지 조건을 말해보라.</div>
+<div class="q">"가역성"이 HITL 결정에 왜 중요한가?</div>
+<div class="q">모든 액션을 HITL로 만들면 안 되는 이유는?</div>
+</div>
+
+<div class="ch-nav">
+<button class="ch-btn" onclick="goto(8)">← 이전</button>
+<button class="ch-btn" onclick="goto(10)">다음: Ch 9. 승인 흐름 설계 →</button>
+</div>
+</div>
+
+<!-- ============================================================ -->
+<!-- Ch 9. 승인 흐름 설계 -->
+<!-- ============================================================ -->
+<div class="chapter" id="ch10">
+<h2 class="ch-title">Ch 9. 승인 흐름이 있는 에이전트 만들기</h2>
+<p class="ch-sub">승인 요청 → 대기 → 실행 패턴</p>
+
+<div class="dasan">
+<div class="tag">🏛️ 다산 원칙 — 절시마탁법(切磋磨濯)</div>
+<p>"단호하게 잘못을 지적하라." 에이전트가 위험한 행위를 하기 전에 반드시 멈춘다.</p>
+</div>
+
+<h3>핵심 개념</h3>
+<p>HITL 에이전트의 핵심은 <b>승인 흐름(Approval Flow)</b>이다. 에이전트가 고위험 액션을 실행하려 할 때:</p>
+<ol>
+<li>에이전트가 액션 계획을 수립</li>
+<li>HITL 경계 확인 → 승인 필요</li>
+<li><b>승인 요청</b> 생성 (pending 상태)</li>
+<li>사람에게 승인/반려 UI 제시</li>
+<li>승인 시 → 실행 + 감사 로그</li>
+<li>반려 시 → 기록 + 에이전트에 피드백</li>
+</ol>
+
+<h3>승인 요청 스키마</h3>
+<pre><code>CREATE TABLE approval_requests (
+  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  action_name VARCHAR(100) NOT NULL,
+  params      JSONB NOT NULL,
+  reason      TEXT,              -- 에이전트가 이 액션을 제안한 이유
+  status      VARCHAR(20) DEFAULT 'pending',  -- pending/approved/rejected
+  requested_by VARCHAR(100) NOT NULL,  -- 에이전트 ID
+  reviewed_by  VARCHAR(100),     -- 승인/반려한 사람
+  review_note  TEXT,             -- 사람의 코멘트
+  created_at   TIMESTAMPTZ DEFAULT NOW(),
+  reviewed_at  TIMESTAMPTZ
+);
+</code></pre>
+
+<h3>에이전트 코드 — HITL 통합</h3>
+<pre><code>// src/hitl-agent.ts
+async function executeWithApproval(actionName: string, params: any, agentReason: string) {
+  const boundary = actionBoundary[actionName];
+  
+  // HITL 불필요 → 바로 실행
+  if (!boundary?.hitl) {
+    return executeAction(actionName, params);
+  }
+  
+  // HITL 필요 → 승인 요청 생성
+  const [request] = await sql`
+    INSERT INTO approval_requests (action_name, params, reason, requested_by)
+    VALUES (${actionName}, ${JSON.stringify(params)}, ${agentReason}, 'agent')
+    RETURNING *
+  `;
+  
+  return {
+    status: "pending_approval",
+    approvalId: request.id,
+    message: `이 액션은 승인이 필요합니다. 승인 ID: ${request.id}`,
+    action: actionName,
+    params,
+    agentReason,
+  };
+}
+</code></pre>
+
+<h3>승인 API (사람용)</h3>
+<pre><code>// Hono 라우트
+app.post("/api/approvals/:id/approve", async (c) => {
+  const id = c.req.param("id");
+  const { reviewedBy, note } = await c.req.json();
+  
+  // 승인 상태 업데이트
+  const [request] = await sql`
+    UPDATE approval_requests 
+    SET status = 'approved', reviewed_by = ${reviewedBy}, 
+        review_note = ${note}, reviewed_at = NOW()
+    WHERE id = ${id} AND status = 'pending'
+    RETURNING *
+  `;
+  
+  if (!request) return c.json({ error: "Not found or already reviewed" }, 404);
+  
+  // 승인된 액션 실행
+  const result = await executeAction(request.action_name, request.params);
+  
+  // 감사 로그에 승인자 기록
+  await sql`
+    INSERT INTO audit_logs (action, target_type, target_id, params, result, actor, approved_by)
+    VALUES (${request.action_name}, 'Machine', ${request.params.machineId},
+            ${JSON.stringify(request.params)}, ${JSON.stringify(result)},
+            ${request.requested_by}, ${reviewedBy})
+  `;
+  
+  return c.json({ success: true, result });
+});
+
+app.post("/api/approvals/:id/reject", async (c) => {
+  const id = c.req.param("id");
+  const { reviewedBy, note } = await c.req.json();
+  
+  await sql`
+    UPDATE approval_requests 
+    SET status = 'rejected', reviewed_by = ${reviewedBy},
+        review_note = ${note}, reviewed_at = NOW()
+    WHERE id = ${id} AND status = 'pending'
+  `;
+  
+  return c.json({ success: true, status: "rejected" });
+});
+</code></pre>
+
+<h3>비교로 이해하기</h3>
+<table>
+<tr><th>구분</th><th>동기 승인</th><th>비동기 승인</th></tr>
+<tr><td>흐름</td><td>에이전트가 대기</td><td>에이전트가 다른 작업 진행</td></tr>
+<tr><td>응답 시간</td><td>사람이 즉시 응답해야</td><td>사람이 편할 때 응답</td></tr>
+<tr><td>구현 복잡도</td><td>단순</td><td>상태 관리 필요</td></tr>
+<tr><td>적합한 상황</td><td>실시간 채팅</td><td>이메일 승인, 대시보드</td></tr>
+</table>
+
+<h3>반대로 생각하면?</h3>
+<p>승인 없이 모든 쓰기를 허용하면? "에이전트가 고객에게 잘못된 견적을 보냈다" 같은 사고가 발생한다. 승인 시스템은 <b>에이전트의 실수를 잡는 마지막 방어선</b>이다.</p>
+
+<div class="practice">
+<div class="label">🔨 실습 — 정과실천법</div>
+<ol>
+<li>approval_requests 테이블을 생성한다</li>
+<li>scheduleMaintenance를 HITL 액션으로 설정한다</li>
+<li>에이전트에게 "CNC 3번 정비 예약해줘"를 요청하고 승인 요청이 생성되는지 확인</li>
+<li>POST /api/approvals/:id/approve로 승인하고 실제 실행이 되는지 확인</li>
+<li>반려(reject)도 테스트한다</li>
+</ol>
+</div>
+
+<div class="memo">
+<div class="label">📝 수사차록법 — 내 생각 쓰기</div>
+<textarea placeholder="동기 승인과 비동기 승인 중 내 프로젝트에 더 적합한 것은?"></textarea>
+</div>
+
+<div class="review">
+<div class="label">🔁 반복참정법 — 다시 확인</div>
+<div class="q">승인 흐름의 6단계를 순서대로 말해보라.</div>
+<div class="q">approval_requests 테이블에 reason 필드가 있는 이유는?</div>
+<div class="q">승인된 액션의 감사 로그에 approved_by가 포함되어야 하는 이유는?</div>
+</div>
+
+<div class="ch-nav">
+<button class="ch-btn" onclick="goto(9)">← 이전</button>
+<button class="ch-btn" onclick="goto(11)">다음: Ch 10. 비동기 승인과 감사 →</button>
+</div>
+</div>
+
+<!-- ============================================================ -->
+<!-- Ch 10. 비동기 승인과 감사 로그 -->
+<!-- ============================================================ -->
+<div class="chapter" id="ch11">
+<h2 class="ch-title">Ch 10. 비동기 승인과 감사 로그</h2>
+<p class="ch-sub">에이전트가 기다리지 않는 승인 시스템</p>
+
+<div class="dasan">
+<div class="tag">🏛️ 다산 원칙 — 어망득홍법(魚網得鴻)</div>
+<p>"물고기 잡는 그물로 기러기도 잡는다." 승인을 기다리는 동안 다른 작업을 병행한다.</p>
+</div>
+
+<h3>핵심 개념</h3>
+<p>동기 승인은 사람이 바로 응답해야 한다는 부담이 있다. <b>비동기 승인</b>에서는 에이전트가 승인 요청을 만들고 다른 일을 계속한다. 승인/반려 결과는 나중에 처리된다.</p>
+
+<h3>비동기 승인 아키텍처</h3>
+<div class="arch-diagram">
+에이전트 → 승인 요청 생성 → (pending 상태로 DB 저장)
+     │                              ↓
+     │                     관리자 대시보드/이메일/슬랙
+     │                              ↓
+     └── 다른 작업 계속 ←── 승인/반려 콜백 수신
+</div>
+
+<h3>웹훅 기반 콜백</h3>
+<pre><code>// 승인 후 자동 실행 (웹훅/폴링)
+app.post("/api/approvals/:id/approve", async (c) => {
+  // ... 승인 처리 (이전 챕터 코드)
+  
+  // 승인 후 콜백: 에이전트에게 결과 전달
+  await notifyAgent({
+    type: "approval_result",
+    approvalId: id,
+    status: "approved",
+    executionResult: result,
+  });
+  
+  return c.json({ success: true, result });
+});
+
+// 에이전트 측: 대기 중인 승인 확인
+async function checkPendingApprovals() {
+  const pending = await sql`
+    SELECT * FROM approval_requests 
+    WHERE status = 'pending' 
+    AND created_at < NOW() - INTERVAL '1 hour'
+  `;
+  
+  if (pending.length > 0) {
+    // 1시간 넘게 대기 중인 승인 → 리마인더
+    for (const req of pending) {
+      await sendReminder(req);
+    }
+  }
+}
+</code></pre>
+
+<h3>감사 로그 활용 — 에이전트 자기 성찰</h3>
+<p>감사 로그는 단순한 기록이 아니다. 에이전트가 <b>자신의 과거 행동을 학습 데이터로</b> 활용할 수 있다:</p>
+<pre><code>// 에이전트가 과거 승인/반려 패턴을 분석
+const recentRejections = await sql`
+  SELECT ar.action_name, ar.params, ar.review_note
+  FROM approval_requests ar
+  WHERE ar.status = 'rejected'
+  AND ar.created_at > NOW() - INTERVAL '30 days'
+  ORDER BY ar.created_at DESC
+  LIMIT 10
+`;
+
+// 시스템 프롬프트에 반려 패턴 포함
+const systemPrompt = `
+당신은 제조업 현장 도우미입니다.
+
+최근 반려된 요청들:
+${recentRejections.map(r => 
+  `- ${r.action_name}: ${r.review_note}`
+).join('\n')}
+
+위 패턴을 참고하여 불필요한 승인 요청을 줄이세요.
+`;
+</code></pre>
+
+<h3>비교로 이해하기</h3>
+<table>
+<tr><th>구분</th><th>동기 승인</th><th>비동기 승인</th></tr>
+<tr><td>에이전트 상태</td><td>블로킹 (대기)</td><td>논블로킹 (계속 진행)</td></tr>
+<tr><td>사용자 경험</td><td>즉시 응답 압박</td><td>편한 시간에 검토</td></tr>
+<tr><td>구현</td><td>단순 (while loop)</td><td>콜백/폴링 필요</td></tr>
+<tr><td>적합한 UI</td><td>채팅</td><td>대시보드, 이메일</td></tr>
+<tr><td>타임아웃</td><td>필수</td><td>리마인더로 대체</td></tr>
+</table>
+
+<h3>반대로 생각하면?</h3>
+<p>감사 로그를 단순 기록으로만 쓰면? 에이전트는 같은 실수를 반복한다. 감사 로그를 <b>학습 루프</b>에 포함시키면 에이전트가 시간이 갈수록 현명해진다.</p>
+
+<div class="practice">
+<div class="label">🔨 실습 — 정과실천법</div>
+<ol>
+<li>비동기 승인 흐름을 구현한다 (에이전트가 pending 응답 받고 다른 질문 처리)</li>
+<li>1시간 대기 리마인더 로직을 추가한다</li>
+<li>감사 로그에서 반려 패턴을 추출하여 시스템 프롬프트에 넣어본다</li>
+<li>반려 패턴 주입 전후의 에이전트 행동 차이를 관찰한다</li>
+</ol>
+</div>
+
+<div class="memo">
+<div class="label">📝 수사차록법 — 내 생각 쓰기</div>
+<textarea placeholder="감사 로그를 에이전트 학습에 활용하는 아이디어가 있다면?"></textarea>
+</div>
+
+<div class="review">
+<div class="label">🔁 반복참정법 — 다시 확인</div>
+<div class="q">비동기 승인에서 에이전트가 결과를 받는 두 가지 방법은?</div>
+<div class="q">감사 로그를 에이전트 프롬프트에 포함시키는 것의 가치는?</div>
+<div class="q">승인 요청에 타임아웃/리마인더가 필요한 이유는?</div>
+</div>
+
+<div class="ch-nav">
+<button class="ch-btn" onclick="goto(10)">← 이전</button>
+<button class="ch-btn" onclick="goto(12)">다음: Ch 11. 멀티 에이전트 협력 →</button>
+</div>
+</div>
+
+<!-- ============================================================ -->
+<!-- Ch 11. 멀티 에이전트 협력 -->
+<!-- ============================================================ -->
+<div class="chapter" id="ch12">
+<h2 class="ch-title">Ch 11. 하나 이상의 에이전트 — 멀티 에이전트 협력</h2>
+<p class="ch-sub">분업과 협력으로 복잡한 문제를 해결한다</p>
+
+<div class="dasan">
+<div class="tag">🏛️ 다산 원칙 — 분수득의법(分授得宜)</div>
+<p>"역할을 나누어 맡기면 효율이 극대화된다." 혼자 다 하지 말고 전문 에이전트에게 위임한다.</p>
+</div>
+
+<h3>핵심 개념</h3>
+<p>단일 에이전트의 한계: 컨텍스트 윈도우 제약, 전문성 분산, 복잡한 작업의 병렬 처리 불가. <b>멀티 에이전트</b>는 각 에이전트에게 특정 역할을 부여하여 협력하게 한다.</p>
+
+<p>AutoGen (Wu et al., 2023) 프레임워크가 보여준 핵심 통찰: <b>에이전트 간 대화(conversation)</b>가 가장 자연스러운 협력 인터페이스다.</p>
+
+<h3>역할 분리 패턴</h3>
+<pre><code>// 멀티 에이전트 구조
+const agents = {
+  coordinator: {
+    role: "코디네이터",
+    description: "사용자 요청을 분석하고 적절한 전문 에이전트에게 위임",
+    tools: ["delegateToAgent", "summarizeResults"],
+  },
+  analyst: {
+    role: "분석 에이전트",
+    description: "데이터 조회 및 패턴 분석",
+    tools: ["getMachine", "listMachines", "getWorkerMachines", "analyzePattern"],
+  },
+  operator: {
+    role: "운영 에이전트",
+    description: "상태 변경 액션 실행 (HITL 포함)",
+    tools: ["scheduleMaintenance", "updateMachineStatus", "createWorkOrder"],
+  },
+  reporter: {
+    role: "보고서 에이전트",
+    description: "분석 결과를 보고서로 정리",
+    tools: ["generateReport", "sendNotification"],
+  },
+};
+</code></pre>
+
+<h3>위임 패턴 구현</h3>
+<pre><code>// 코디네이터 에이전트의 위임 도구
+const delegateToAgent: Anthropic.Tool = {
+  name: "delegateToAgent",
+  description: "전문 에이전트에게 작업을 위임한다",
+  input_schema: {
+    type: "object",
+    properties: {
+      targetAgent: { 
+        type: "string", 
+        enum: ["analyst", "operator", "reporter"],
+        description: "위임할 에이전트" 
+      },
+      task: { type: "string", description: "수행할 작업 설명" },
+      context: { type: "object", description: "전달할 컨텍스트" },
+    },
+    required: ["targetAgent", "task"]
+  }
+};
+
+async function handleDelegation(target: string, task: string, context: any) {
+  const agent = agents[target];
+  
+  const response = await client.messages.create({
+    model: "claude-sonnet-4-20250514",
+    max_tokens: 2048,
+    system: `당신은 ${agent.role}입니다. ${agent.description}`,
+    tools: agent.tools.map(t => toolDefinitions[t]),
+    messages: [{ 
+      role: "user", 
+      content: `작업: ${task}\n컨텍스트: ${JSON.stringify(context)}` 
+    }],
+  });
+  
+  return response;
+}
+</code></pre>
+
+<h3>비교로 이해하기</h3>
+<table>
+<tr><th>패턴</th><th>설명</th><th>장점</th><th>단점</th></tr>
+<tr><td>단일 에이전트</td><td>하나가 모든 도구 보유</td><td>단순함</td><td>컨텍스트 과부하</td></tr>
+<tr><td>파이프라인</td><td>순차적 처리</td><td>예측 가능</td><td>유연성 낮음</td></tr>
+<tr><td>위임 (hub-spoke)</td><td>코디네이터 + 전문가</td><td>확장성</td><td>코디네이터 병목</td></tr>
+<tr><td>대등 협력 (peer)</td><td>에이전트끼리 직접 통신</td><td>유연성</td><td>복잡성 높음</td></tr>
+</table>
+
+<h3>반대로 생각하면?</h3>
+<p>모든 도구를 하나의 에이전트에 넣으면? 도구가 20개를 넘어가면 에이전트가 적절한 도구를 선택하는 정확도가 떨어진다. 또한 시스템 프롬프트가 너무 길어져 성능이 저하된다. 역할 분리가 <b>에이전트의 집중력</b>을 유지한다.</p>
+
+<div class="practice">
+<div class="label">🔨 실습 — 정과실천법</div>
+<ol>
+<li>코디네이터 + 분석 에이전트 2개 체계를 구현한다</li>
+<li>"이번 달 고장이 가장 많은 기계 3개를 찾아서 정비 일정을 제안해줘"로 테스트</li>
+<li>코디네이터가 분석 에이전트에게 위임 → 결과 수집 → 종합 응답을 하는 흐름을 확인</li>
+</ol>
+</div>
+
+<div class="memo">
+<div class="label">📝 수사차록법 — 내 생각 쓰기</div>
+<textarea placeholder="멀티 에이전트가 단일 에이전트보다 확실히 나은 시나리오는?"></textarea>
+</div>
+
+<div class="review">
+<div class="label">🔁 반복참정법 — 다시 확인</div>
+<div class="q">멀티 에이전트의 4가지 협력 패턴을 말해보라.</div>
+<div class="q">도구가 20개 이상일 때 단일 에이전트의 문제점은?</div>
+<div class="q">코디네이터 패턴에서 병목이 발생하는 이유와 해결책은?</div>
+</div>
+
+<div class="ch-nav">
+<button class="ch-btn" onclick="goto(11)">← 이전</button>
+<button class="ch-btn" onclick="goto(13)">다음: Ch 12. 제조업 도메인 →</button>
+</div>
+</div>
+
+<!-- ============================================================ -->
+<!-- Ch 12. 제조업 도메인 적용 -->
+<!-- ============================================================ -->
+<div class="chapter" id="ch13">
+<h2 class="ch-title">Ch 12. 제조업 도메인 적용</h2>
+<p class="ch-sub">Manufacturing Ontology 설계와 구현</p>
+
+<div class="dasan">
+<div class="tag">🏛️ 다산 원칙 — 강구실용법(講究實用)</div>
+<p>"쓸모를 따지고 실용에 바탕하라." 이론을 실제 제조업 현장에 적용한다.</p>
+</div>
+
+<h3>핵심 개념</h3>
+<p>제조업은 온톨로지 기반 에이전트의 대표적 응용 분야다. 기계, 작업자, 작업 지시서, 재고, 품질 검사 등의 <b>명확한 객체와 관계</b>가 있고, <b>규칙 기반 의사결정</b>이 많기 때문이다.</p>
+
+<h3>Manufacturing Ontology 전체 스키마</h3>
+<pre><code>// manufacturing-ontology.ts
+export const ManufacturingOntology = {
+  objectTypes: [
+    {
+      name: "Machine",
+      description: "제조 공정에 사용되는 기계 장비",
+      properties: {
+        id: { type: "string", primary: true },
+        name: { type: "string" },
+        type: { type: "enum", values: ["cnc","press","welding","assembly"] },
+        status: { type: "enum", values: ["running","idle","maintenance","broken"] },
+        location: { type: "string" },
+        lastMaintenance: { type: "date" },
+        totalUptime: { type: "number", unit: "hours" },
+      }
+    },
+    {
+      name: "Worker",
+      description: "현장 작업자",
+      properties: {
+        id: { type: "string", primary: true },
+        name: { type: "string" },
+        role: { type: "enum", values: ["operator","technician","supervisor","manager"] },
+        shift: { type: "enum", values: ["day","night","swing"] },
+        certifications: { type: "array", items: "string" },
+      }
+    },
+    {
+      name: "WorkOrder",
+      description: "작업 지시서",
+      properties: {
+        id: { type: "string", primary: true },
+        title: { type: "string" },
+        priority: { type: "enum", values: ["low","medium","high","critical"] },
+        status: { type: "enum", values: ["draft","open","in_progress","completed","cancelled"] },
+        dueDate: { type: "date" },
+        description: { type: "text" },
+      }
+    },
+    {
+      name: "Part",
+      description: "부품/재고 항목",
+      properties: {
+        id: { type: "string", primary: true },
+        name: { type: "string" },
+        quantity: { type: "number" },
+        minStock: { type: "number" },
+        location: { type: "string" },
+      }
+    }
+  ],
+  
+  links: [
+    { name: "operates", from: "Worker", to: "Machine", cardinality: "many-to-many" },
+    { name: "assignedTo", from: "WorkOrder", to: "Worker", cardinality: "many-to-one" },
+    { name: "targetsMachine", from: "WorkOrder", to: "Machine", cardinality: "many-to-one" },
+    { name: "requiresPart", from: "WorkOrder", to: "Part", cardinality: "many-to-many" },
+  ],
+  
+  actions: [
+    {
+      name: "createWorkOrder",
+      target: "WorkOrder",
+      hitl: false,
+      preconditions: [],
+    },
+    {
+      name: "assignWorkOrder",
+      target: "WorkOrder",
+      hitl: false,
+      preconditions: ["worker.shift === currentShift", "worker.certifications includes required"],
+    },
+    {
+      name: "scheduleMaintenance",
+      target: "Machine",
+      hitl: true,
+      preconditions: ["machine.status !== 'broken'"],
+    },
+    {
+      name: "orderParts",
+      target: "Part",
+      hitl: true,  // 비용 발생
+      preconditions: ["part.quantity < part.minStock"],
+    },
+  ]
+};
+</code></pre>
+
+<h3>SQL 스키마 (Neon)</h3>
+<pre><code>-- 제조업 도메인 테이블
+CREATE TABLE machines (
+  id VARCHAR(50) PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  type VARCHAR(20) CHECK (type IN ('cnc','press','welding','assembly')),
+  status VARCHAR(20) DEFAULT 'idle',
+  location VARCHAR(100),
+  last_maintenance DATE,
+  total_uptime NUMERIC DEFAULT 0
+);
+
+CREATE TABLE workers (
+  id VARCHAR(50) PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  role VARCHAR(20),
+  shift VARCHAR(10),
+  certifications TEXT[]
+);
+
+CREATE TABLE work_orders (
+  id VARCHAR(50) PRIMARY KEY,
+  title VARCHAR(200) NOT NULL,
+  priority VARCHAR(10) DEFAULT 'medium',
+  status VARCHAR(20) DEFAULT 'draft',
+  due_date DATE,
+  description TEXT,
+  assigned_to VARCHAR(50) REFERENCES workers(id),
+  target_machine VARCHAR(50) REFERENCES machines(id),
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE worker_machines (
+  worker_id VARCHAR(50) REFERENCES workers(id),
+  machine_id VARCHAR(50) REFERENCES machines(id),
+  PRIMARY KEY (worker_id, machine_id)
+);
+</code></pre>
+
+<h3>반대로 생각하면?</h3>
+<p>온톨로지 없이 이 시스템을 만들면? 각 API 엔드포인트를 개별적으로 코딩하고, 에이전트 프롬프트에 "이 도메인에서는 이런이런 규칙이 있다"를 수동으로 넣어야 한다. 스키마가 바뀔 때마다 코드와 프롬프트를 동시에 수정해야 한다. 온톨로지는 이 <b>단일 진실의 원천(Single Source of Truth)</b>을 제공한다.</p>
+
+<div class="practice">
+<div class="label">🔨 실습 — 정과실천법</div>
+<ol>
+<li>위의 SQL 스키마를 Neon에 적용한다</li>
+<li>샘플 데이터를 삽입한다 (기계 5대, 작업자 3명, 작업 지시서 3개)</li>
+<li>온톨로지 정의에서 자동으로 도구를 생성하는 함수를 만든다</li>
+<li>"이번 주 마감인 작업 지시서와 담당자 알려줘"로 멀티 도구 호출을 테스트한다</li>
+</ol>
+</div>
+
+<div class="memo">
+<div class="label">📝 수사차록법 — 내 생각 쓰기</div>
+<textarea placeholder="내 도메인을 온톨로지 4요소로 설계한다면 어떤 구조가 되는가?"></textarea>
+</div>
+
+<div class="review">
+<div class="label">🔁 반복참정법 — 다시 확인</div>
+<div class="q">제조업 온톨로지의 링크 4개를 말하고 각각의 의미를 설명해보라.</div>
+<div class="q">scheduleMaintenance가 HITL인 이유와 createWorkOrder가 아닌 이유는?</div>
+<div class="q">온톨로지를 "단일 진실의 원천"이라고 하는 이유는?</div>
+</div>
+
+<div class="ch-nav">
+<button class="ch-btn" onclick="goto(12)">← 이전</button>
+<button class="ch-btn" onclick="goto(14)">다음: Ch 13. 금융/보험 도메인 →</button>
+</div>
+</div>
+
+<!-- ============================================================ -->
+<!-- Ch 13. 금융/보험 도메인 적용 -->
+<!-- ============================================================ -->
+<div class="chapter" id="ch14">
+<h2 class="ch-title">Ch 13. 금융/보험 도메인 적용</h2>
+<p class="ch-sub">약관 구조를 따라가는 보험 설명 에이전트</p>
+
+<div class="dasan">
+<div class="tag">🏛️ 다산 원칙 — 대조변백법(對照辨白)</div>
+<p>"다른 것에 비추어 시비를 판별한다." 제조업과 보험을 비교하며 도메인 전이를 이해한다.</p>
+</div>
+
+<h3>핵심 개념</h3>
+<p>온톨로지의 진정한 힘은 <b>도메인이 바뀌어도 패턴이 유지된다</b>는 것이다. 제조업에서 쓴 4요소(객체 타입, 링크, 액션, 감사 로그)를 보험/금융에 그대로 적용할 수 있다.</p>
+
+<h3>Insurance Ontology</h3>
+<pre><code>export const InsuranceOntology = {
+  objectTypes: [
+    {
+      name: "Policy",
+      description: "보험 계약",
+      properties: {
+        id: { type: "string", primary: true },
+        type: { type: "enum", values: ["auto","home","life","health"] },
+        holder: { type: "string" },
+        premium: { type: "number", unit: "KRW" },
+        status: { type: "enum", values: ["active","suspended","expired","cancelled"] },
+        startDate: { type: "date" },
+        endDate: { type: "date" },
+      }
+    },
+    {
+      name: "Claim",
+      description: "보험 청구",
+      properties: {
+        id: { type: "string", primary: true },
+        type: { type: "string" },
+        amount: { type: "number", unit: "KRW" },
+        status: { type: "enum", values: ["submitted","under_review","approved","rejected","paid"] },
+        description: { type: "text" },
+        submittedAt: { type: "datetime" },
+      }
+    },
+    {
+      name: "Coverage",
+      description: "보장 항목 (약관 조항)",
+      properties: {
+        id: { type: "string", primary: true },
+        name: { type: "string" },
+        maxAmount: { type: "number" },
+        deductible: { type: "number" },
+        conditions: { type: "array", items: "string" },
+      }
+    }
+  ],
+  
+  links: [
+    { name: "hasCoverage", from: "Policy", to: "Coverage", cardinality: "one-to-many" },
+    { name: "filedUnder", from: "Claim", to: "Policy", cardinality: "many-to-one" },
+    { name: "claimsCoverage", from: "Claim", to: "Coverage", cardinality: "many-to-one" },
+  ],
+  
+  actions: [
+    {
+      name: "submitClaim",
+      target: "Claim",
+      hitl: false,
+      preconditions: ["policy.status === 'active'"],
+    },
+    {
+      name: "approveClaim",
+      target: "Claim",
+      hitl: true,  // 금전 지급 → 필수 HITL
+      preconditions: ["claim.amount <= coverage.maxAmount - coverage.deductible"],
+    },
+    {
+      name: "explainCoverage",
+      target: "Coverage",
+      hitl: false,  // 읽기 전용 분석
+      preconditions: [],
+    },
+  ]
+};
+</code></pre>
+
+<h3>도메인 간 패턴 비교</h3>
+<table>
+<tr><th>패턴</th><th>제조업</th><th>보험</th></tr>
+<tr><td>핵심 객체</td><td>Machine, Worker, WorkOrder</td><td>Policy, Claim, Coverage</td></tr>
+<tr><td>상태 전이</td><td>Machine: idle → running → maintenance</td><td>Claim: submitted → under_review → approved</td></tr>
+<tr><td>HITL 트리거</td><td>생산 일정 영향</td><td>금전 지급</td></tr>
+<tr><td>감사 필요성</td><td>품질/안전 규제</td><td>금융 규제/컴플라이언스</td></tr>
+<tr><td>링크 활용</td><td>누가 어떤 기계 담당</td><td>어떤 약관이 어떤 청구에 적용</td></tr>
+</table>
+
+<h3>약관 설명 에이전트</h3>
+<pre><code>// 보험 약관을 온톨로지로 구조화 → 에이전트가 자연어로 설명
+const explainCoverageTool = {
+  name: "explainCoverage",
+  description: "보험 약관의 특정 보장 항목을 쉬운 말로 설명한다",
+  input_schema: {
+    type: "object",
+    properties: {
+      policyId: { type: "string" },
+      question: { type: "string", description: "고객의 질문" },
+    },
+    required: ["policyId", "question"]
+  }
+};
+
+// 에이전트 흐름:
+// 고객: "교통사고 나면 얼마까지 보장되나요?"
+// → 에이전트가 Policy → Coverage 링크 따라가서 관련 보장 항목 조회
+// → 자기부담금, 최대 보장액, 조건 등을 자연어로 설명
+</code></pre>
+
+<h3>반대로 생각하면?</h3>
+<p>보험 도메인을 온톨로지 없이 만들면? 약관 텍스트를 RAG로 검색하면 "비슷한 문장"은 찾을 수 있지만, 보장 항목 간의 <b>구조적 관계</b>(이 보장은 이 약관에 속하고, 이 청구는 이 보장을 적용한다)를 파악하기 어렵다. 온톨로지는 <b>구조화된 추론</b>을 가능하게 한다.</p>
+
+<div class="practice">
+<div class="label">🔨 실습 — 정과실천법</div>
+<ol>
+<li>InsuranceOntology 스키마를 SQL로 변환한다</li>
+<li>샘플 보험 계약과 보장 항목을 삽입한다</li>
+<li>약관 설명 에이전트를 만들고 "교통사고 보장 범위"를 질문해본다</li>
+<li>제조업 에이전트 코드를 얼마나 재사용할 수 있는지 확인한다</li>
+</ol>
+</div>
+
+<div class="memo">
+<div class="label">📝 수사차록법 — 내 생각 쓰기</div>
+<textarea placeholder="제조업과 보험에서 온톨로지 구조의 공통점과 차이점은?"></textarea>
+</div>
+
+<div class="review">
+<div class="label">🔁 반복참정법 — 다시 확인</div>
+<div class="q">보험 도메인에서 approveClaim이 HITL인 이유는?</div>
+<div class="q">Coverage 객체의 conditions 필드가 에이전트에게 중요한 이유는?</div>
+<div class="q">온톨로지 패턴이 도메인 간에 재사용 가능한 이유를 설명해보라.</div>
+</div>
+
+<div class="ch-nav">
+<button class="ch-btn" onclick="goto(13)">← 이전</button>
+<button class="ch-btn" onclick="goto(15)">다음: Ch 14. 도메인 전이 패턴 →</button>
+</div>
+</div>
+
+<!-- ============================================================ -->
+<!-- Ch 14. 도메인 전이 패턴 -->
+<!-- ============================================================ -->
+<div class="chapter" id="ch15">
+<h2 class="ch-title">Ch 14. 도메인 전이 패턴</h2>
+<p class="ch-sub">패턴은 뭐가 있고 뭐가 없는가</p>
+
+<div class="dasan">
+<div class="tag">🏛️ 다산 원칙 — 변례창신법(變例創新)</div>
+<p>"전례를 참고하되 새 것을 만들어라." 기존 온톨로지 패턴에서 새로운 도메인의 구조를 창조한다.</p>
+</div>
+
+<h3>핵심 개념</h3>
+<p><b>도메인 전이(Domain Transfer)</b>는 하나의 도메인에서 검증된 온톨로지 패턴을 다른 도메인에 적용하는 것이다. 모든 것이 전이되지는 않는다. 무엇이 전이되고 무엇이 안 되는지를 아는 것이 핵심이다.</p>
+
+<h3>전이 가능한 패턴 (범용)</h3>
+<ul>
+<li><b>CRUD + 감사 로그</b> — 모든 도메인에서 객체 생성·수정·삭제 + 이력 추적</li>
+<li><b>상태 전이 머신</b> — status 필드와 허용된 전이 규칙</li>
+<li><b>HITL 경계 분류</b> — 위험도 기반 자동/승인 구분</li>
+<li><b>역할 기반 접근 제어</b> — 에이전트/사람의 역할별 도구 접근 권한</li>
+<li><b>멀티 에이전트 위임</b> — 코디네이터 + 전문 에이전트 구조</li>
+</ul>
+
+<h3>전이 불가능한 것 (도메인 고유)</h3>
+<ul>
+<li><b>도메인 규칙</b> — "고장 기계에 정비 예약 불가" vs "만기 계약에 청구 불가"</li>
+<li><b>객체 간 관계의 의미</b> — operates vs hasCoverage는 전혀 다른 의미</li>
+<li><b>HITL 트리거 기준</b> — 생산 영향 vs 금전 지급으로 판단 근거가 다름</li>
+<li><b>규제 요구사항</b> — 산업별 법규가 다름</li>
+</ul>
+
+<h3>전이 프로세스</h3>
+<pre><code>// 도메인 전이 체크리스트
+const transferChecklist = {
+  step1_identifyObjects: "새 도메인의 핵심 객체 3~5개 식별",
+  step2_defineLinks: "객체 간 관계 매핑 (기존 도메인에서 유사한 관계 패턴 참조)",
+  step3_classifyActions: {
+    readOnly: "조회/분석 도구",
+    writeInternal: "내부 상태 변경",
+    writeExternal: "외부 시스템 연동",
+    hitlRequired: "사람 승인 필요",
+  },
+  step4_defineRules: "도메인 고유 사전조건(preconditions) 정의",
+  step5_auditRequirements: "규제/컴플라이언스 요구사항 확인",
+  step6_validateWithExpert: "도메인 전문가와 온톨로지 검증",
+};
+</code></pre>
+
+<h3>비교로 이해하기</h3>
+<table>
+<tr><th>전이 가능</th><th>전이 불가능</th></tr>
+<tr><td>시스템 아키텍처 (API, DB, 에이전트 구조)</td><td>도메인 비즈니스 로직</td></tr>
+<tr><td>도구 생성 패턴</td><td>도구의 구체적 파라미터</td></tr>
+<tr><td>HITL 프레임워크</td><td>HITL 적용 기준</td></tr>
+<tr><td>감사 로그 구조</td><td>감사 대상 결정</td></tr>
+<tr><td>멀티 에이전트 패턴</td><td>에이전트 역할 정의</td></tr>
+</table>
+
+<h3>반대로 생각하면?</h3>
+<p>도메인 고유 규칙까지 전이하려 하면? 제조업의 "기계 고장" 규칙을 보험에 적용하면 의미가 없다. <b>패턴(structure)은 전이하고, 내용(content)은 새로 정의한다.</b></p>
+
+<div class="practice">
+<div class="label">🔨 실습 — 정과실천법</div>
+<ol>
+<li>새 도메인을 하나 선택한다 (의료, 교육, 물류, 부동산 등)</li>
+<li>transferChecklist 6단계를 따라 온톨로지를 설계한다</li>
+<li>제조업/보험 코드에서 재사용 가능한 부분과 새로 작성해야 하는 부분을 분류한다</li>
+<li>재사용 비율이 몇 %인지 추정해본다</li>
+</ol>
+</div>
+
+<div class="memo">
+<div class="label">📝 수사차록법 — 내 생각 쓰기</div>
+<textarea placeholder="도메인 전이에서 가장 어려운 단계는 무엇이고, 왜인가?"></textarea>
+</div>
+
+<div class="review">
+<div class="label">🔁 반복참정법 — 다시 확인</div>
+<div class="q">도메인 간 전이 가능한 5가지 패턴을 말해보라.</div>
+<div class="q">"패턴은 전이하고 내용은 새로 정의한다"의 의미를 예시로 설명해보라.</div>
+<div class="q">도메인 전문가 검증(step6)이 왜 필수인가?</div>
+</div>
+
+<div class="ch-nav">
+<button class="ch-btn" onclick="goto(14)">← 이전</button>
+<button class="ch-btn" onclick="goto(16)">다음: Ch 15. 전체 시스템 구축 실습 →</button>
+</div>
+</div>
+
+<!-- ============================================================ -->
+<!-- Ch 15. 전체 시스템 구축 실습 -->
+<!-- ============================================================ -->
+<div class="chapter" id="ch16">
+<h2 class="ch-title">Ch 15. 전체 시스템 구축 실습</h2>
+<p class="ch-sub">모든 것을 하나로 — 처음부터 끝까지</p>
+
+<div class="dasan">
+<div class="tag">🏛️ 다산 원칙 — 수정윤색법(修正潤色)</div>
+<p>"단계별로 다듬어 최선을 이룩한다." 초안 → 검토 → 개선의 순서로 전체 시스템을 완성한다.</p>
+</div>
+
+<h3>실습 목표</h3>
+<p>이 챕터에서는 교재 전체 내용을 통합하여 <b>하나의 완전한 시스템</b>을 구축한다:</p>
+<ul>
+<li>제조업 온톨로지 정의</li>
+<li>Neon PostgreSQL 스키마 + 샘플 데이터</li>
+<li>Hono API 서버 (읽기/쓰기/승인 라우트)</li>
+<li>Claude Code SDK 에이전트 (읽기 + 쓰기 + HITL)</li>
+<li>간단한 HTML 채팅 UI</li>
+</ul>
+
+<h3>프로젝트 구조</h3>
+<pre><code>ontology-agent/
+├── src/
+│   ├── ontology/
+│   │   ├── manufacturing.ts    # 온톨로지 정의
+│   │   └── tools.ts            # 온톨로지 → 도구 자동 변환
+│   ├── db/
+│   │   ├── schema.sql          # DDL
+│   │   ├── seed.sql            # 샘플 데이터
+│   │   └── queries.ts          # DB 접근 함수
+│   ├── agent/
+│   │   ├── loop.ts             # 에이전트 메인 루프 (ReAct)
+│   │   ├── hitl.ts             # HITL 승인 로직
+│   │   └── multi.ts            # 멀티 에이전트 (선택)
+│   ├── server.ts               # Hono API 서버
+│   └── index.ts                # 진입점
+├── public/
+│   └── chat.html               # 채팅 UI
+├── .env
+├── package.json
+└── tsconfig.json
+</code></pre>
+
+<h3>구축 순서 (6단계)</h3>
+
+<p><b>Step 1: 온톨로지 정의</b></p>
+<pre><code>// src/ontology/manufacturing.ts
+// Ch 12의 ManufacturingOntology를 그대로 사용
+export { ManufacturingOntology } from './manufacturing';
+</code></pre>
+
+<p><b>Step 2: DB 스키마 + 데이터</b></p>
+<pre><code>-- src/db/seed.sql
+INSERT INTO machines VALUES
+  ('cnc-001', 'CNC 선반 1호', 'cnc', 'running', 'A동 1층', '2026-03-15', 2400),
+  ('cnc-002', 'CNC 선반 2호', 'cnc', 'idle', 'A동 1층', '2026-04-01', 1800),
+  ('cnc-003', 'CNC 선반 3호', 'cnc', 'broken', 'A동 2층', '2026-02-10', 3100),
+  ('press-001', '프레스기 1호', 'press', 'running', 'B동', '2026-03-20', 1500),
+  ('weld-001', '용접기 1호', 'welding', 'maintenance', 'C동', '2026-04-10', 900);
+
+INSERT INTO workers VALUES
+  ('w-kim', '김철수', 'operator', 'day', ARRAY['cnc','press']),
+  ('w-lee', '이영희', 'technician', 'day', ARRAY['cnc','welding']),
+  ('w-park', '박민수', 'supervisor', 'day', ARRAY['cnc','press','welding']);
+</code></pre>
+
+<p><b>Step 3: 에이전트 루프</b></p>
+<pre><code>// src/agent/loop.ts — Ch 4~6의 코드를 통합
+import Anthropic from "@anthropic-ai/sdk";
+import { generateReadTools, generateWriteTools } from "../ontology/tools";
+import { ManufacturingOntology } from "../ontology/manufacturing";
+import { executeWithApproval } from "./hitl";
+
+const client = new Anthropic();
+const readTools = generateReadTools(ManufacturingOntology);
+const writeTools = generateWriteTools(ManufacturingOntology);
+const allTools = [...readTools, ...writeTools];
+
+export async function agentChat(userMessage: string, history: any[] = []) {
+  const messages = [
+    ...history,
+    { role: "user" as const, content: userMessage }
+  ];
+
+  while (true) {
+    const response = await client.messages.create({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 2048,
+      system: `당신은 제조업 현장 도우미입니다.
+온톨로지: ${JSON.stringify(ManufacturingOntology, null, 2)}
+도구를 사용하여 정확한 정보를 제공하세요.`,
+      tools: allTools,
+      messages,
+    });
+
+    if (response.stop_reason === "end_turn") {
+      const text = response.content.find(b => b.type === "text");
+      return { reply: text?.text ?? "", history: messages };
+    }
+
+    // 도구 호출 처리
+    messages.push({ role: "assistant", content: response.content });
+    const results = [];
+    for (const block of response.content) {
+      if (block.type === "tool_use") {
+        const result = await executeWithApproval(block.name, block.input, "에이전트 판단");
+        results.push({
+          type: "tool_result" as const,
+          tool_use_id: block.id,
+          content: JSON.stringify(result),
+        });
+      }
+    }
+    messages.push({ role: "user", content: results });
+  }
+}
+</code></pre>
+
+<p><b>Step 4: Hono 서버</b></p>
+<pre><code>// src/server.ts
+import { Hono } from "hono";
+import { cors } from "hono/cors";
+import { serveStatic } from "hono/serve-static";
+import { agentChat } from "./agent/loop";
+
+const app = new Hono();
+app.use("/*", cors());
+
+// 채팅 API
+app.post("/api/chat", async (c) => {
+  const { message, history } = await c.req.json();
+  const result = await agentChat(message, history ?? []);
+  return c.json(result);
+});
+
+// 승인 API (Ch 9)
+app.post("/api/approvals/:id/approve", async (c) => { /* ... */ });
+app.post("/api/approvals/:id/reject", async (c) => { /* ... */ });
+
+// 정적 파일
+app.get("/", serveStatic({ path: "./public/chat.html" }));
+
+export default app;
+</code></pre>
+
+<p><b>Step 5: 채팅 UI (간단 HTML)</b></p>
+<pre><code>&lt;!-- public/chat.html --&gt;
+&lt;div id="chat"&gt;&lt;/div&gt;
+&lt;input id="input" placeholder="질문을 입력하세요..." /&gt;
+&lt;button onclick="send()"&gt;전송&lt;/button&gt;
+&lt;script&gt;
+let history = [];
+async function send() {
+  const input = document.getElementById('input');
+  const msg = input.value; input.value = '';
+  appendMsg('user', msg);
+  const res = await fetch('/api/chat', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ message: msg, history }),
+  }).then(r => r.json());
+  history = res.history;
+  appendMsg('agent', res.reply);
+}
+function appendMsg(role, text) {
+  const el = document.createElement('div');
+  el.className = role;
+  el.textContent = text;
+  document.getElementById('chat').appendChild(el);
+}
+&lt;/script&gt;
+</code></pre>
+
+<p><b>Step 6: 실행 및 검증</b></p>
+<pre><code># 서버 실행
+npx tsx src/index.ts
+
+# 테스트 시나리오
+# 1. "현재 가동 중인 기계 목록 보여줘" (읽기)
+# 2. "CNC 3번 상태가 왜 broken이야?" (읽기 + 분석)
+# 3. "CNC 1번 다음 주 정비 예약해줘" (쓰기 + HITL)
+# 4. "고장 기계 수리 완료 처리해줘" (쓰기)
+</code></pre>
+
+<div class="practice">
+<div class="label">🔨 실습 — 정과실천법 (최종)</div>
+<ol>
+<li>위 6단계를 순서대로 구현한다</li>
+<li>4가지 테스트 시나리오를 모두 통과시킨다</li>
+<li>감사 로그 테이블을 확인하여 모든 액션이 기록되었는지 검증한다</li>
+<li>HITL 승인 흐름이 정상 동작하는지 확인한다</li>
+<li>(도전) 보험 도메인으로 온톨로지를 교체하고 에이전트를 재활용해본다</li>
+</ol>
+</div>
+
+<div class="memo">
+<div class="label">📝 수사차록법 — 내 생각 쓰기</div>
+<textarea placeholder="전체 시스템 구축에서 가장 어려웠던 부분과 가장 만족스러운 부분은?"></textarea>
+</div>
+
+<div class="review">
+<div class="label">🔁 반복참정법 — 다시 확인</div>
+<div class="q">이 시스템의 전체 데이터 흐름을 사용자 입력부터 DB 저장까지 설명해보라.</div>
+<div class="q">온톨로지를 바꾸면 어떤 코드를 수정해야 하고, 어떤 코드는 그대로인가?</div>
+<div class="q">이 시스템을 프로덕션에 배포한다면 추가해야 할 요소 3가지는?</div>
+</div>
+
+<div class="ch-nav">
+<button class="ch-btn" onclick="goto(15)">← 이전</button>
+<button class="ch-btn" onclick="goto(17)">다음: 부록 — 다산 50법 대응표 →</button>
+</div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 부록: 다산 50법 대응표 -->
+<!-- ============================================================ -->
+<div class="chapter" id="ch17">
+<h2 class="ch-title">부록 A: 다산 50법 × 온톨로지 에이전트 대응표</h2>
+<p class="ch-sub">이 교재에서 사용된 다산 원칙 전체 정리</p>
+
+<div class="dasan">
+<div class="tag">🏛️ 다산 원칙 — 종핵파즐법(綜核爬櫛)</div>
+<p>"종합하여 핵심을 찾고, 꼼꼼히 빗질하듯 정렬한다."</p>
+</div>
+
+<table>
+<tr><th>챕터</th><th>다산 원칙</th><th>한자</th><th>적용 방식</th></tr>
+<tr><td>도입 — 읽는 법</td><td>축기견초법</td><td>築基堅礎</td><td>기초부터 순서대로</td></tr>
+<tr><td>아키텍처 지도</td><td>선정문목법</td><td>先定門目</td><td>전체 구조 먼저</td></tr>
+<tr><td>Ch 1. 온톨로지란</td><td>여박총피법</td><td>如剝蔥皮</td><td>양파 껍질처럼 층층이</td></tr>
+<tr><td>Ch 2. 4가지 요소</td><td>휘분류취법</td><td>彙分類聚</td><td>모아서 분류</td></tr>
+<tr><td>Ch 3. 왜 필요한가</td><td>층체판석법</td><td>層遞判析</td><td>단계별 분석</td></tr>
+<tr><td>Ch 4. SDK 셋업</td><td>조례최중법</td><td>條例最重</td><td>규칙(환경) 먼저</td></tr>
+<tr><td>Ch 5. 읽기 에이전트</td><td>공심공안법</td><td>公心公眼</td><td>있는 그대로 읽기</td></tr>
+<tr><td>Ch 6. 쓰기 에이전트</td><td>무징불신법</td><td>無懲不信</td><td>확인 후 실행</td></tr>
+<tr><td>Ch 7. 외부 연결</td><td>촉류방통법</td><td>觸類旁通</td><td>유사 패턴 확장</td></tr>
+<tr><td>Ch 8. HITL 패턴</td><td>허명공평법</td><td>虛明公平</td><td>한계를 솔직히 인정</td></tr>
+<tr><td>Ch 9. 승인 흐름</td><td>절시마탁법</td><td>切磋磨濯</td><td>위험한 행위 단호히 차단</td></tr>
+<tr><td>Ch 10. 비동기 승인</td><td>어망득홍법</td><td>魚網得鴻</td><td>병행 처리</td></tr>
+<tr><td>Ch 11. 멀티 에이전트</td><td>분수득의법</td><td>分授得宜</td><td>역할 분담</td></tr>
+<tr><td>Ch 12. 제조업</td><td>강구실용법</td><td>講究實用</td><td>실용적 적용</td></tr>
+<tr><td>Ch 13. 보험</td><td>대조변백법</td><td>對照辨白</td><td>비교로 판별</td></tr>
+<tr><td>Ch 14. 도메인 전이</td><td>변례창신법</td><td>變例創新</td><td>전례 참고 + 새로 창조</td></tr>
+<tr><td>Ch 15. 종합 실습</td><td>수정윤색법</td><td>修正潤色</td><td>단계별 다듬기</td></tr>
+<tr><td>부록 A</td><td>종핵파즐법</td><td>綜核爬櫛</td><td>종합 정리</td></tr>
+</table>
+
+<h3>모든 챕터 공통 원칙</h3>
+<table>
+<tr><th>원칙</th><th>한자</th><th>적용</th></tr>
+<tr><td>반복참정법</td><td>反覆參訂</td><td>매 챕터 끝 확인 질문 3개</td></tr>
+<tr><td>수사차록법</td><td>隨思箚錄</td><td>매 챕터 "내 생각 쓰기" textarea</td></tr>
+<tr><td>피차비대법</td><td>彼此比對</td><td>매 챕터 비교표</td></tr>
+<tr><td>일반지도법</td><td>一反至道</td><td>매 챕터 "반대로 생각하면?"</td></tr>
+<tr><td>정과실천법</td><td>定課實踐</td><td>매 챕터 실습 단계</td></tr>
+</table>
+
+<div class="ch-nav">
+<button class="ch-btn" onclick="goto(16)">← 이전</button>
+<button class="ch-btn" onclick="goto(18)">다음: 참고자료 & 로드맵 →</button>
+</div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 부록: 참고자료 & 학습 로드맵 -->
+<!-- ============================================================ -->
+<div class="chapter" id="ch18">
+<h2 class="ch-title">부록 B: 참고자료 & 학습 로드맵</h2>
+<p class="ch-sub">더 깊이 공부하기 위한 자료</p>
+
+<div class="dasan">
+<div class="tag">🏛️ 다산 원칙 — 초서권형법(抄書權衡)</div>
+<p>"읽은 것을 초록하고 가늠해본다." 요약이 아니라 핵심을 추출한다.</p>
+</div>
+
+<h3>핵심 논문</h3>
+<ol>
+<li><b>ReAct</b> — <a href="https://arxiv.org/abs/2210.03629" style="color:var(--accent)">Synergizing Reasoning and Acting in Language Models</a> (Yao et al., 2022)<br>에이전트 도구 호출의 이론적 기초. 추론과 행동의 인터리빙.</li>
+<li><b>Toolformer</b> — <a href="https://arxiv.org/abs/2302.04761" style="color:var(--accent)">Language Models Can Teach Themselves to Use Tools</a> (Schick et al., 2023)<br>LLM이 도구 사용법을 자기지도학습으로 익히는 방법.</li>
+<li><b>KG + LLM</b> — <a href="https://arxiv.org/abs/2306.11489" style="color:var(--accent)">Enhancing LLMs with Knowledge Graphs</a> (Yang et al., 2023)<br>지식 그래프와 LLM 결합으로 사실 추론 강화.</li>
+<li><b>LLM Agent Survey</b> — <a href="https://arxiv.org/abs/2309.07864" style="color:var(--accent)">The Rise and Potential of LLM Based Agents</a> (Xi et al., 2023)<br>LLM 에이전트 종합 서베이.</li>
+<li><b>AriGraph</b> — <a href="https://arxiv.org/abs/2407.04363" style="color:var(--accent)">Learning KG World Models for LLM Agents</a> (2024)<br>그래프 기반 에이전트 메모리.</li>
+<li><b>AutoGen</b> — <a href="https://arxiv.org/abs/2308.08155" style="color:var(--accent)">Multi-Agent Conversation</a> (Wu et al., 2023)<br>멀티 에이전트 대화 프레임워크.</li>
+<li><b>AI Agent Visibility</b> — <a href="https://arxiv.org/abs/2401.13138" style="color:var(--accent)">Visibility into AI Agents</a> (Chan et al., 2024)<br>에이전트 투명성과 감사 체계.</li>
+</ol>
+
+<h3>공식 문서</h3>
+<ul>
+<li><a href="https://docs.anthropic.com/en/docs/build-with-claude/tool-use" style="color:var(--accent)">Claude Tool Use 가이드</a> — 도구 정의, 호출, 결과 처리</li>
+<li><a href="https://hono.dev" style="color:var(--accent)">Hono 공식 문서</a> — Web Standards 기반 백엔드 프레임워크</li>
+<li><a href="https://neon.tech/docs" style="color:var(--accent)">Neon 공식 문서</a> — 서버리스 PostgreSQL</li>
+</ul>
+
+<h3>학습 로드맵</h3>
+<table>
+<tr><th>단계</th><th>기간</th><th>목표</th><th>챕터</th></tr>
+<tr><td>입문</td><td>1주</td><td>환경 셋업 + 기본 에이전트</td><td>도입부, Ch 1~4</td></tr>
+<tr><td>기초</td><td>2주</td><td>읽기/쓰기 에이전트 + DB 연동</td><td>Ch 5~7</td></tr>
+<tr><td>중급</td><td>2주</td><td>HITL + 승인 흐름</td><td>Ch 8~10</td></tr>
+<tr><td>심화</td><td>2주</td><td>멀티 에이전트 + 도메인 적용</td><td>Ch 11~14</td></tr>
+<tr><td>종합</td><td>1주</td><td>전체 시스템 통합</td><td>Ch 15</td></tr>
+</table>
+
+<div class="memo">
+<div class="label">📝 수사차록법 — 최종 소감</div>
+<textarea placeholder="이 교재를 통해 배운 가장 중요한 한 가지는?"></textarea>
+</div>
+
+<div class="ch-nav">
+<button class="ch-btn" onclick="goto(17)">← 이전</button>
+<span></span>
+</div>
+</div>
+
+</div><!-- /main -->
+
+<script>
+const TOTAL=19;
+function goto(n){
+  document.querySelectorAll('.chapter').forEach(c=>c.classList.remove('active'));
+  const el=document.getElementById('ch'+n);
+  if(el)el.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach((a,i)=>a.classList.toggle('active',i===n));
+  document.getElementById('progress-fill').style.width=((n/Math.max(TOTAL-1,1))*100)+'%';
+  document.getElementById('main').scrollTo(0,0);
+}
+goto(0);
+</script>
+</body>
+</html>
